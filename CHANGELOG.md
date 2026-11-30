@@ -6,6 +6,18 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## Unreleased
+
+Toolchain only. No release is due: the published files and dependency ranges do not change.
+
+- **TypeScript 7.** The build and typecheck move from TypeScript 5.9.3 to 7.0.2 (`typescript ^7.0.2` in
+  devDependencies). Every file in `dist/`, the JS and the `.d.ts` alike, is byte-identical to the 5.9.3 build.
+  The tsconfig needs no change: target, module, moduleResolution, strict, `types` and rootDir were already set
+  explicitly, so none of TypeScript 7's new defaults applies.
+- **Lockfile.** `@modelcontextprotocol/sdk` 1.32.1 to 1.32.2 within the declared ^1.32.1 (explicit `| undefined`
+  on the Transport optional properties, and registering after `connect()` when the capability was declared).
+  A fresh install already resolves it.
+
 ## 0.4.10 (2026-11-24)
 
 Atlas ^0.9.15. A data-only release. No tool name, tool description, input schema or answer format changed, and the
