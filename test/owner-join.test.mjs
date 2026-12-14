@@ -592,7 +592,9 @@ test("every join-less endpoint of the installed atlas keeps the 0.3.12 request s
         }
         offered++;
         // The 0.3.12 request, re-derived here and never read back from the builder.
-        const fields = ep.searchFields.filter((sf) => sf.searchable).map((sf) => sf.name);
+        // Since atlas 0.9.23 a field may declare a wireName (Montgomery OH answers only to
+        // qualified names), and the request names that field by its wire name.
+        const fields = ep.searchFields.filter((sf) => sf.searchable).map((sf) => sf.wireName ?? sf.name);
         if (p.confidential?.kind === "exclude" && !fields.includes(p.confidential.field)) fields.push(p.confidential.field);
         const where = encodeURIComponent(ownerWhereClause(p.field, p.scopeWhere, "SMITH", p.confidential));
         const expected =
