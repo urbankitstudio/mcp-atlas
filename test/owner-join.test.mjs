@@ -897,7 +897,7 @@ test("partial coverage: Providence RI prints the structured line in find_county 
 
 test("partial coverage: the line is built from the field, so every partial record in the installed atlas prints its own", async () => {
   const partial = partialRecords();
-  assert.deepEqual(partial.map((c) => c.id).sort(), ["me-cumberland", "me-kennebec", "me-york", "ri-providence"]);
+  assert.deepEqual(partial.map((c) => c.id).sort(), ["me-cumberland", "me-kennebec", "me-york", "nh-hillsborough", "ri-kent", "ri-providence", "ri-washington"]);
   await withServer(async (call) => {
     for (const c of partial) {
       const p = c.partialCoverage;
