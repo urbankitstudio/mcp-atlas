@@ -406,7 +406,7 @@ async function run() {
       `${name} gives the licence-restricted reason for Shelby TN`,
     );
     assert(
-      shelby.includes("Checked: 2026-10-17") && shelby.includes("County office: Shelby County ReGIS"),
+      shelby.includes("Checked: 2026-12-14") && shelby.includes("County office: Shelby County ReGIS"),
       `${name} gives Shelby TN's check date and county office`,
     );
     assert(

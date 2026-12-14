@@ -313,6 +313,9 @@ test("every flagged endpoint in the installed atlas gets the exclusion in its ow
       "(UPPER(GIS_DBO_AD_Entity_file_as_name) LIKE UPPER('%SMITH%')) AND UPPER(CAST(GIS_DBO_AD_Entity_confidential_ AS VARCHAR(255))) NOT LIKE '%T%' AND CAST(GIS_DBO_AD_Entity_confidential_ AS VARCHAR(255)) NOT LIKE '%\u1e97%' AND CAST(GIS_DBO_AD_Entity_confidential_ AS VARCHAR(255)) NOT LIKE '%\ufb05%' AND CAST(GIS_DBO_AD_Entity_confidential_ AS VARCHAR(255)) NOT LIKE '%\ufb06%' AND GIS_DBO_AD_Entity_confidential_ IN ('F')",
     "tx-ector":
       "(UPPER(owner_name) LIKE UPPER('%SMITH%')) AND UPPER(CAST(conf_flg AS VARCHAR(255))) NOT LIKE '%1%' AND conf_flg IN (0)",
+    // atlas 0.9.22: the record flags OwnerConf "CONFIDENTIAL" with '' as its only safe value, so only '' passes.
+    "tx-johnson":
+      "(UPPER(OwnerName) LIKE UPPER('%SMITH%')) AND UPPER(CAST(OwnerConf AS VARCHAR(255))) NOT LIKE '%CONFIDENTIAL%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ı%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ŉ%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ẗ%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ẚ%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ﬀ%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ﬁ%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ﬂ%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ﬃ%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ﬄ%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ﬅ%' AND CAST(OwnerConf AS VARCHAR(255)) NOT LIKE '%ﬆ%' AND OwnerConf IN ('')",
     // atlas 0.8.0: the county writes "NOT AVAILABLE" in the owner cells of its
     // flagged rows, and the flag keeps them withheld if it stops.
     "wi-brown":
