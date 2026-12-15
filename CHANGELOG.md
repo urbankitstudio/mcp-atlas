@@ -6,9 +6,12 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
-## Unreleased
+## 0.4.11 (2026-12-15)
 
-Toolchain only. No release is due: the published files and dependency ranges do not change.
+Atlas ^0.9.24. Carries atlas 0.9.24: Coweta County GA (FIPS 13077) is recorded as licence-restricted with no
+endpoint, and its answer names the county GIS office and offers no request. No tool name, tool description, input
+schema or answer format changed. Coverage moves from 602 to 603 counties (68 recorded as unserved, up from 67); the
+564 endpoints and 535 counties with an endpoint do not move.
 
 - **TypeScript 7.** The build and typecheck move from TypeScript 5.9.3 to 7.0.2 (`typescript ^7.0.2` in
   devDependencies). Every file in `dist/`, the JS and the `.d.ts` alike, is byte-identical to the 5.9.3 build.
