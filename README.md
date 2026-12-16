@@ -8,7 +8,7 @@ Query the parcel ArcGIS REST endpoints of 603 counties across 51 US states (50 s
 
 An [MCP](https://modelcontextprotocol.io) server that gives AI assistants direct access to UrbanKit Studio's atlas of manually verified county parcel GIS services. Ask Claude or Cursor to find the ArcGIS REST endpoint for any covered county, get the exact owner-search query URL, and look up parcel data — without needing to know anything about ArcGIS REST API conventions.
 
-**Coverage:** 603 counties across 51 US states (50 states plus DC), 564 endpoints, 564 of them live (atlas 0.9.24). 535 of the counties have an endpoint; for the other 68 the atlas records why not (see "A county we cannot serve" below).
+**Coverage:** 603 counties across 51 US states (50 states plus DC), 564 endpoints, 564 of them live (atlas 0.9.25). 535 of the counties have an endpoint; for the other 68 the atlas records why not (see "A county we cannot serve" below).
 
 ---
 

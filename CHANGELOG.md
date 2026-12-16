@@ -6,6 +6,12 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.4.12 (2026-12-15)
+
+Atlas ^0.9.25. Carries atlas 0.9.25: Charleston County SC (FIPS 45019), Lexington County SC (45063) and Thurston
+County WA (53067) are marked `coverage.requestable: false`. Their answers name the county office and offer no county
+request, the same as Coweta GA. No tool name, tool description, input schema or answer format changed.
+
 ## 0.4.11 (2026-12-15)
 
 Atlas ^0.9.24. Carries atlas 0.9.24: Coweta County GA (FIPS 13077) is recorded as licence-restricted with no
