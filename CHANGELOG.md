@@ -6,6 +6,17 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.4.14 (2026-12-19)
+
+Atlas ^0.9.27. Carries atlas 0.9.27, a correction to the eight Nebraska counties added on the statewide layer in
+0.4.13 (Saunders, Dodge, Seward, Platte, Otoe, Lincoln, Washington, Richardson). Their owner-name and owner
+mailing-address basis notes had been copied from Phelps County and still named Phelps. Each note now names its own
+county and says what the field list shows: the statewide `StatewideParcelsExternal` layer carries that county's
+parcels and has no owner-name or owner mailing-address column. The notes no longer claim that layer is the only public
+REST source for the county, and no longer repeat a sentence about a gWorks vendor server that was observed on Phelps
+only. Phelps is unchanged. Coverage stays at 622 counties, 575 endpoints and 546 counties with an endpoint. No tool
+name, tool description, input schema or answer format changed.
+
 ## 0.4.13 (2026-12-19)
 
 Atlas ^0.9.26. Carries atlas 0.9.26: eleven counties are added with an endpoint and eight are recorded without one.
