@@ -6,6 +6,18 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.4.13 (2026-12-19)
+
+Atlas ^0.9.26. Carries atlas 0.9.26: eleven counties are added with an endpoint and eight are recorded without one.
+Cass County NE (FIPS 31025), Yakima County WA (53077) and Winnebago County WI (55139) answer with owner names; Yakima
+splits the owner across `LAST_NAME` (people) and `ORG_NAME` (organizations), so an organization search uses
+`ORG_NAME`. Eight Nebraska counties (Saunders 31155, Dodge 31053, Seward 31159, Platte 31141, Otoe 31131, Lincoln
+31111, Washington 31177, Richardson 31147) are added on the statewide layer with no owner name and no owner mailing
+address, like Phelps. Audubon IA, Harrison IA, Brown KS, Sumner KS, Jefferson TX, Lawrence IN, Yavapai AZ and
+Saginaw MI are recorded without an endpoint. Coverage moves from 603 to 622 counties, 564 to 575 endpoints and 535 to
+546 counties with an endpoint (76 recorded as unserved, up from 68). No tool name, tool description, input schema or
+answer format changed.
+
 ## 0.4.12 (2026-12-15)
 
 Atlas ^0.9.25. Carries atlas 0.9.25: Charleston County SC (FIPS 45019), Lexington County SC (45063) and Thurston
