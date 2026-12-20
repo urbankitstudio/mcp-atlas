@@ -6,6 +6,14 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.4.16 (2026-12-20)
+Atlas ^0.9.29. The coverage answer for a county without an endpoint now names the county office with its phone
+where the atlas has one, and adds one sentence after the office line: you can ask this office to publish a
+public parcel map service or to let UrbanKit Studio use its parcel data. Atlas 0.9.29 also records five
+researched counties with their office: Johnson County, IL, Lawrence County, SD, Benton County, WA, Washington
+County, PA and Strafford County, NH. Coverage moves from 626 counties, 577 endpoints and 548 counties with an
+endpoint to 631, 577 and 548. No tool name, tool description or input schema changed.
+
 ## 0.4.15 (2026-12-20)
 Atlas ^0.9.28. Carries atlas 0.9.28, which adds Anoka County, MN (the Metropolitan Council regional parcel layer)
 and Washington County, MN (the county's own layer), and records Champaign County, IL (the county sells its owner
