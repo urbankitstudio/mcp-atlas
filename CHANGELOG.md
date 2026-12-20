@@ -6,6 +6,13 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.4.15 (2026-12-20)
+Atlas ^0.9.28. Carries atlas 0.9.28, which adds Anoka County, MN (the Metropolitan Council regional parcel layer)
+and Washington County, MN (the county's own layer), and records Champaign County, IL (the county sells its owner
+data) and Saguache County, CO (the statewide layer has owners but no site addresses) as researched counties with
+no endpoint. Coverage moves from 622 counties, 575 endpoints and 546 counties with an endpoint to 626, 577 and 548.
+No tool name, tool description, input schema or answer format changed.
+
 ## 0.4.14 (2026-12-19)
 
 Atlas ^0.9.27. Carries atlas 0.9.27, a correction to the eight Nebraska counties added on the statewide layer in
