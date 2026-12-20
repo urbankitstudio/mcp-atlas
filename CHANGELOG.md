@@ -6,6 +6,13 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.4.17 (2026-12-20)
+Atlas ^0.9.30. Carries atlas 0.9.30, which adds 202 counties on statewide parcel layers, each scoped to its
+county: West Virginia (49), Wyoming (22), Wisconsin (65, plus Kenosha recorded with no owner names), North
+Dakota (52, parcel layer plus owner table) and Vermont (13). Coverage moves from 631 counties, 577 endpoints and
+548 counties with an endpoint to 833, 830 and 749. No tool name, tool description, input schema or answer format
+changed.
+
 ## 0.4.16 (2026-12-20)
 Atlas ^0.9.29. The coverage answer for a county without an endpoint now names the county office with its phone
 where the atlas has one, and adds one sentence after the office line: you can ask this office to publish a
