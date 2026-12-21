@@ -6,6 +6,12 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.4.18 (2026-12-21)
+Atlas ^0.9.31. Carries atlas 0.9.31, which fixes two records: Harris County, Texas is marked as not supporting
+paged queries (its server refuses them although its metadata says otherwise), and Pottawattamie County, Iowa no
+longer lists DEEDDATE, a field its live layer dropped. Coverage is unchanged at 833 counties, 830 endpoints and
+749 counties with an endpoint. No tool name, tool description, input schema or answer format changed.
+
 ## 0.4.17 (2026-12-20)
 Atlas ^0.9.30. Carries atlas 0.9.30, which adds 202 counties on statewide parcel layers, each scoped to its
 county: West Virginia (49), Wyoming (22), Wisconsin (65, plus Kenosha recorded with no owner names), North
