@@ -6,6 +6,18 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.4.19 (2026-12-23)
+Atlas ^0.9.34. Carries three atlas releases:
+- 0.9.32: Washington and Saunders counties, Nebraska, refused our request to use their parcel data and lose their
+  endpoint. The coverage answer for a county that said no leaves out the line that suggests asking its office. The
+  five Montana records credit the Montana State Library.
+- 0.9.33: the other 64 Arkansas counties are added on the statewide layer, so all 75 have an endpoint.
+- 0.9.34: ten records describe their site address columns correctly, among them Jefferson AL, Santa Clara CA,
+  Milwaukee WI and Snohomish WA.
+
+Coverage moves from 833 counties, 830 endpoints and 749 counties with an endpoint to 897, 892 and 811. No tool name,
+tool description or input schema changed.
+
 ## 0.4.18 (2026-12-21)
 Atlas ^0.9.31. Carries atlas 0.9.31, which fixes two records: Harris County, Texas is marked as not supporting
 paged queries (its server refuses them although its metadata says otherwise), and Pottawattamie County, Iowa no
