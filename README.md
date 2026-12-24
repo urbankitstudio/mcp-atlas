@@ -4,7 +4,7 @@
 
 [![mcp-atlas MCP server](https://glama.ai/mcp/servers/urbankitstudio/mcp-atlas/badges/card.svg)](https://glama.ai/mcp/servers/urbankitstudio/mcp-atlas)
 
-Query the parcel ArcGIS REST endpoints of 1078 counties across 51 US states (50 states plus DC), 1062 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP).
+Find the parcel ArcGIS REST endpoints of 1078 counties across 51 US states (50 states plus DC), 1062 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP).
 
 An [MCP](https://modelcontextprotocol.io) server that gives AI assistants direct access to UrbanKit Studio's atlas of manually verified county parcel GIS services. Ask Claude or Cursor to find the ArcGIS REST endpoint for any covered county, get the exact owner-search query URL, and look up parcel data — without needing to know anything about ArcGIS REST API conventions.
 
@@ -386,16 +386,16 @@ Atlas data is embedded in the package (no network calls at startup). The underly
 
 ## Dependencies and security scanners
 
-The server makes no network requests and starts no other programs.
-
-Installing it adds six packages, counting this one. Version 0.4.21 added 97, because the older
-MCP SDK also brought an HTTP server, OAuth support and a package that starts other programs.
+The server makes no network requests and starts no other programs. It returns the query URLs,
+and you or your assistant open them. Installing it adds six packages, counting this one. Version
+0.4.21 added 97, because the older MCP SDK also brought an HTTP server, OAuth support and a
+package that starts other programs.
 
 If a scanner such as [Socket](https://socket.dev/npm/package/@urbankitstudio/mcp-atlas) flags
-code inside the dependencies, it is probably code this server never starts, such as the HTTP
-transport in the MCP server package. It may also flag zod, which generates its validators while
-the server runs. [SECURITY-NOTES.md](SECURITY-NOTES.md) lists what gets loaded, how we checked
-it and which alerts to expect.
+code inside the dependencies, it is probably code this server never runs, such as the HTTP
+transport in the MCP server package. It may also flag zod for dynamic code, because zod builds
+its validators while the server runs. [SECURITY-NOTES.md](SECURITY-NOTES.md) lists what gets
+loaded, how we checked it and which alerts to expect.
 
 ## License
 

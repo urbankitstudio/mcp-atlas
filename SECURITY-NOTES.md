@@ -36,9 +36,9 @@ Run `npm ls --all` in your own project to see exactly what you have.
 
 We checked this in two ways on 2026-12-24. We searched our source and the installed packages
 for network and process calls, and we recorded every socket, DNS lookup, `fetch` and process
-start while the server answered 98 tool calls. The recorder logged nothing for the server.
-It did log a process, a socket and a `fetch` that we started on purpose to confirm that it
-was working.
+start while the server answered 177 tool calls. The recorder logged nothing for the server.
+In a second run we started a process, a socket, a DNS lookup and a `fetch` on purpose, and it
+logged all four.
 
 ## What a scanner may still flag
 
@@ -50,7 +50,7 @@ was working.
   faster validators, and it does so while this server runs. The copy of ajv inside
   `@modelcontextprotocol/server` contains a `new Function` call too, which didn't run in our
   check. The server doesn't need either one. When we started it with Node's
-  `--disallow-code-generation-from-strings` option, it gave the same answers.
+  `--disallow-code-generation-from-strings` option, it gave the same answers to the same 177 calls.
 - **File system access.** This server reads its own `package.json`, as described above. The
   MCP server package also has `dist/ext/skills/node.mjs`, which imports `node:fs` and
   `node:fs/promises`, and this server doesn't load it.
@@ -75,7 +75,7 @@ these versions again whenever that package is updated.
 ## Tool arguments
 
 Every free-text argument refuses control characters, line breaks and the characters that change
-text direction, so text passed to a tool can't add a line of its own to the answer.
+text direction, so nobody can use an argument to slip an extra line into the answer.
 
 When you search by owner name, the server returns a query URL with the name inside a SQL
 condition. It doubles any single quotes in the name first, so the name can't end its SQL string
