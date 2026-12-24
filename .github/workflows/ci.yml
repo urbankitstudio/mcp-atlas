@@ -49,7 +49,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '24.19.0'
+          node-version: '24.24.0'
           registry-url: 'https://registry.npmjs.org'
 
       # `npm ci` installs strictly from package-lock.json, which pins
@@ -140,3 +140,41 @@ jobs:
             echo "- version: \`$(node -p "require('$GITHUB_WORKSPACE/package.json').version")\`"
             echo "- gates: install, typecheck, build, server.json consistency, registry schema caps, stdio smoke, owner-search policy, tarball bin"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The lowest Node line that package.json's `engines` accepts. The gate job
+  # above runs on Node 24, so without this job nothing would notice code that
+  # needs a newer Node than we promise.
+  #
+  # Two test:policy files are left out. search-policy.test.mjs uses node:sqlite,
+  # which Node 20 does not have, and log-hygiene.test.mjs runs that file again.
+  node-20:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '20.20.2'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Smoke the built server over stdio
+        run: npm run smoke
+
+      - name: Tests that run on Node 20
+        run: >-
+          node --test
+          test/owner-join.test.mjs
+          test/city-datasets.test.mjs
+          test/confirm-registry.test.mjs
+          test/coverage-claims.test.mjs
+          test/tool-input.test.mjs
+          test/tool-contract.test.mjs
+          test/production-dependencies.test.mjs

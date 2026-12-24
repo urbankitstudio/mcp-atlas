@@ -4,15 +4,17 @@
 
 [![mcp-atlas MCP server](https://glama.ai/mcp/servers/urbankitstudio/mcp-atlas/badges/card.svg)](https://glama.ai/mcp/servers/urbankitstudio/mcp-atlas)
 
-Query the parcel ArcGIS REST endpoints of 1025 counties across 51 US states (50 states plus DC), 1010 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP).
+Find the parcel ArcGIS REST endpoints of 1078 counties across 51 US states (50 states plus DC), 1062 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP).
 
 An [MCP](https://modelcontextprotocol.io) server that gives AI assistants direct access to UrbanKit Studio's atlas of manually verified county parcel GIS services. Ask Claude or Cursor to find the ArcGIS REST endpoint for any covered county, get the exact owner-search query URL, and look up parcel data — without needing to know anything about ArcGIS REST API conventions.
 
-**Coverage:** 1025 counties across 51 US states (50 states plus DC), 1010 endpoints, 1010 of them live (atlas 0.9.36). 910 of the counties have an endpoint; for the other 115 the atlas records why not (see "A county we cannot serve" below).
+**Coverage:** 1078 counties across 51 US states (50 states plus DC), 1062 endpoints, 1062 of them live (atlas 0.9.37). 963 of the counties have an endpoint; for the other 115 the atlas records why not (see "A county we cannot serve" below).
 
 ---
 
 ## Quick start
+
+You need Node.js 20 or later.
 
 ### Claude Desktop
 
@@ -382,28 +384,18 @@ Atlas data is embedded in the package (no network calls at startup). The underly
 
 ---
 
-## What Socket flags, and how much of it is ours
+## Dependencies and security scanners
 
-[Socket](https://socket.dev/npm/package/@urbankitstudio/mcp-atlas)'s supply-chain scanner
-rates this package in the mid-70s. Clicking through shows a long alert list. Each alert,
-checked rather than waved away:
+The server makes no network requests and starts no other programs. It returns the query URLs,
+and you or your assistant open them. Installing it adds six packages, counting this one. Version
+0.4.21 added 97, because the older MCP SDK also brought an HTTP server, OAuth support and a
+package that starts other programs.
 
-| Alert | Whose | What it is |
-|---|---|---|
-| `usesEval` | Not ours | No `eval` or `new Function` anywhere in `src/`. It comes from a dependency. |
-| `unmaintained` (21) | Not ours | Transitive dependencies last published 2017–2021. |
-| `mixedLicense` | Not ours | A dependency published as `BSD-3-Clause AND ISC`. |
-| `noTests` | Ours, by design | `files` ships `dist` only. The suite lives in `test/` and runs in CI. Shipping tests inside the tarball would be the defect. |
-| `networkAccess`, `filesystemAccess`, `envVars`, `shellAccess` | Ours | An MCP server talks to a client over stdio and reads its own config. A server without these could not do the job. |
-| `unpopularPackage`, `noV1` | Ours | Download count and a `0.x` version. Both resolve with time, neither is a code issue. |
-
-Vulnerability and license both come back at **100**, quality at **99**. The number the
-badge shows is the *supply-chain* sub-score, and its single largest deduction is download
-count, a popularity measure wearing a security badge's clothes. Judge the list above, not
-the digit.
-
-The four access alerts are what let the server read its own config and talk to a client
-over stdio, nothing more. It still never executes a query or returns a parcel record.
+If a scanner such as [Socket](https://socket.dev/npm/package/@urbankitstudio/mcp-atlas) flags
+code inside the dependencies, it is probably code this server never runs, such as the HTTP
+transport in the MCP server package. It may also flag zod for dynamic code, because zod builds
+its validators while the server runs. [SECURITY-NOTES.md](SECURITY-NOTES.md) lists what gets
+loaded, how we checked it and which alerts to expect.
 
 ## License
 

@@ -1,8 +1,8 @@
 {
   "name": "@urbankitstudio/mcp-atlas",
-  "version": "0.4.21",
+  "version": "0.5.0",
   "mcpName": "io.github.urbankitstudio/mcp-atlas",
-  "description": "Query the parcel ArcGIS REST endpoints of 1025 counties across 51 US states (50 states plus DC), 1010 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP), plus verified city code-violation, building-permit and zoning-case datasets.",
+  "description": "Find the parcel ArcGIS REST endpoints of 1078 counties across 51 US states (50 states plus DC), 1062 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP), plus verified city code-violation, building-permit and zoning-case datasets.",
   "keywords": [
     "mcp",
     "mcp-server",
@@ -46,12 +46,13 @@
     "typecheck": "tsc --noEmit",
     "smoke": "node test/smoke.mjs",
     "test:currency": "node --test test/atlas-currency.test.mjs",
-    "test:policy": "node --test test/search-policy.test.mjs test/owner-join.test.mjs test/city-datasets.test.mjs test/confirm-registry.test.mjs test/coverage-claims.test.mjs test/tool-input.test.mjs test/log-hygiene.test.mjs",
+    "test:policy": "node --test test/search-policy.test.mjs test/owner-join.test.mjs test/city-datasets.test.mjs test/confirm-registry.test.mjs test/coverage-claims.test.mjs test/tool-input.test.mjs test/log-hygiene.test.mjs test/tool-contract.test.mjs test/production-dependencies.test.mjs",
     "prepublishOnly": "npm run typecheck && npm run build && npm run smoke && npm run test:policy"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
-    "@urbankitstudio/atlas": "^0.9.36"
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@urbankitstudio/atlas": "^0.9.37",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
@@ -61,6 +62,6 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

@@ -14,9 +14,9 @@
  *                         datasets, with a ready query URL for a street
  */
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { z } from "zod/v3";
+import { McpServer } from "@modelcontextprotocol/server";
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import { z } from "zod";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve, dirname } from "node:path";
@@ -46,7 +46,7 @@ import {
   ownerLine,
   type OwnerSearchPolicy,
 } from "./search-policy.js";
-import { freeText } from "./tool-input.js";
+import { freeText, toolArgs } from "./tool-input.js";
 import {
   getCityDatasets,
   CITY_REF_MAX_LEN,
@@ -210,13 +210,13 @@ server.registerTool(
     title: "List covered counties",
     description:
       `Browse what the atlas covers. Answers "is this county covered?" and "what can I search there?" with one line per county: state, name, slug, and whether owner-name search is available or the county publishes parcel numbers only. Deliberately returns NO endpoint URLs or field names; call get_parcel_endpoint for one county's technical record. Filter with a state abbreviation ('IL') or name ('Illinois'), or omit state for all ~${atlas.totals.counties} counties.`,
-    inputSchema: {
+    inputSchema: toolArgs({
       state: freeText()
         .optional()
         .describe(
           "Optional: two-letter state abbreviation (e.g. 'IL') or full state name (e.g. 'Illinois')"
         ),
-    },
+    }),
   },
   ({ state }) => {
     const stateFilter = state?.trim().toLowerCase();
@@ -288,13 +288,13 @@ server.registerTool(
     title: "Resolve an uncertain county reference",
     description:
       "Use when you do NOT already know the exact state and county. Fuzzy-matches one free-text reference ('Kane', 'Cook County IL', a misspelling, or a 5-digit FIPS code) against every covered county and names each county it matched, so an ambiguous reference comes back as a list to choose from rather than a silent guess. Each match carries that county's technical record, the same record get_parcel_endpoint returns for one county. Call get_parcel_endpoint directly whenever you already hold an exact state and county; come here only to turn a vague, misspelled or coded reference into definite ones.",
-    inputSchema: {
+    inputSchema: toolArgs({
       query: freeText()
         .min(2)
         .describe(
           "County name, 'County Name State' (e.g. 'Kane IL'), or 5-digit FIPS code"
         ),
-    },
+    }),
   },
   ({ query }) => {
     // Commas and any run of spaces are one space: "Cook County, IL". A tab or a
@@ -395,12 +395,12 @@ server.registerTool(
     title: "Get one county's parcel endpoint record",
     description:
       "The default lookup once the county is known. Takes an exact state and county and returns that county's ArcGIS REST service URL, layer index, searchable field names, verified owner/taxpayer field (or why no owner query is offered), the county's Scope predicate when the layer is shared statewide or regionally (AND it into any query of your own), the exclusion for owners the county flags confidential when the layer carries such a flag (AND it in too), a generic sample ?where=…&f=json query, and the UrbanKit deep-link. If the county name is uncertain, misspelled, or you hold only a FIPS code, call find_county first. To search for a named person or company, call build_owner_query rather than editing the sample query by hand.",
-    inputSchema: {
+    inputSchema: toolArgs({
       state: freeText()
         .describe("Two-letter state abbreviation (e.g. 'IL') or full state name"),
       county: freeText()
         .describe("County name (e.g. 'Kane' or 'Kane County')"),
-    },
+    }),
   },
   ({ state, county }) => {
     const stateSlug = slugify(state.trim());
@@ -515,7 +515,7 @@ server.registerTool(
     title: "Build an owner-name search URL for one county",
     description:
       "The only tool that searches for a named owner. Fills a person or company name into that county's verified owner/taxpayer field as UPPER(field) LIKE UPPER('%NAME%'), a case-insensitive partial match, and returns a URL you can fetch or open in a browser. On a shared statewide or regional layer the county's scope predicate is ANDed in front, as (scope) AND UPPER(field) LIKE …, so only that county's rows come back. Where the layer carries the county's own confidential-owner flag (Texas Tax Code §25.025), flagged rows are excluded in the query, a row with no flag recorded counts as flagged, and the flag column is returned with each row. get_parcel_endpoint returns the endpoint and a generic sample query, not a name search, so come here for the name. This server does not execute the query and returns no parcel records: fetch the returned URL yourself. An endpoint is refused, with the reason, when a reviewed record says the county publishes no owner name or that owner names are withheld, when the layer serves no attribute search (query it by location instead), when its owner column is not searchable by name (use a parcel-id or location query instead), or when the layer's confidential-owner flag is present but incomplete, so no exclusion can be built.",
-    inputSchema: {
+    inputSchema: toolArgs({
       state: freeText()
         .describe("Two-letter state abbreviation (e.g. 'IL') or full state name"),
       county: freeText()
@@ -523,7 +523,7 @@ server.registerTool(
       owner_name: freeText()
         .min(2)
         .describe("Owner/taxpayer name to search for (partial match, case-insensitive)"),
-    },
+    }),
   },
   ({ state, county, owner_name }) => {
     const stateInput = state.trim();
@@ -637,7 +637,7 @@ server.registerTool(
     title: "Find a city's violation, permit and zoning datasets",
     description:
       "Find the public code-violation, building-permit and zoning-case datasets UrbanKit has verified for a U.S. city, and how to query them by street. Give a city slug or name (state optional), optionally a kind ('violations', 'permits' or 'zoning') and a street; omit city to list every covered city. Returns each dataset's endpoint (Socrata, ArcGIS, CKAN or CARTO), the address column it searches, its date field and filter, coverage notes, and a ready query URL you run yourself against the city's server. This server does not execute the query and returns no city records: fetch the returned URL yourself. Returns no owner data: for a parcel's owner use get_parcel_endpoint or build_owner_query.",
-    inputSchema: {
+    inputSchema: toolArgs({
       city: freeText()
         .max(CITY_REF_MAX_LEN)
         .optional()
@@ -651,14 +651,14 @@ server.registerTool(
       // there raw. This message names the choices and never the input.
       kind: z
         .enum(["violations", "permits", "zoning"], {
-          errorMap: () => ({ message: "kind must be violations, permits or zoning" }),
+          error: "kind must be violations, permits or zoning",
         })
         .optional(),
       street: freeText()
         .max(CITY_STREET_MAX_LEN)
         .optional()
         .describe("Optional street line only, e.g. 'Commerce' or '600 Commerce St'. A street name alone returns the most."),
-    },
+    }),
   },
   ({ city, state, kind, street }) => {
     const result = getCityDatasets({ city, state, kind, street });

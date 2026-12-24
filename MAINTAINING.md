@@ -47,12 +47,20 @@ has followed it.
 
 - `ci.yml` runs on every PR and push to main: install from the lockfile, typecheck, build,
   server.json consistency and schema caps, stdio smoke, and `verify-package.mjs` against the
-  packed tarball.
-- `publish.yml` runs on a version change on main: the same gates, then the publish.
+  packed tarball. A second job builds and tests on Node 20, the lowest version we support.
+- `publish.yml` runs on a version change on main: the first job's gates, then the publish.
 - `atlas-currency.yml` runs daily at 07:10 UTC and on dispatch. Red means npm serves a newer
   atlas than package-lock.json pins, so this server owes the checklist above. It stays off
   push and PR triggers because it needs the network, and a flake must never become a
   required check.
+
+## MCP SDK
+
+- The server uses `@modelcontextprotocol/server` (2.x) and zod 4. Don't add
+  `@modelcontextprotocol/sdk` back: it brings 93 packages, including an HTTP server and OAuth.
+- `npm run test:policy` fails if `tools/list` differs from `test/tool-contract.json` or if the
+  production tree gains a package. Agent evaluations in another repository pin the tool
+  names and descriptions, so change that fixture only for a change you mean to make.
 
 ## Standing rules
 

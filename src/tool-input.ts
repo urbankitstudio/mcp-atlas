@@ -16,7 +16,7 @@
  * such as U+200B, U+FEFF and the soft hyphen U+00AD, still pass: they break no
  * line and reorder nothing.
  */
-import { z } from "zod/v3";
+import { z } from "zod";
 
 export const NO_CONTROL_CHARS_RE =
   /^[^\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]*$/;
@@ -27,4 +27,13 @@ export const CONTROL_CHARS_MESSAGE =
 /** A string argument that refuses control characters, line separators and bidi controls. */
 export function freeText() {
   return z.string().regex(NO_CONTROL_CHARS_RE, CONTROL_CHARS_MESSAGE);
+}
+
+/**
+ * A tool's argument object. An unknown key is dropped, not refused, and the
+ * advertised schema says additionalProperties: false, as 0.4.20 did with zod 3.
+ * zod 4 leaves that keyword out of an input schema, so it is stated here.
+ */
+export function toolArgs<Shape extends z.ZodRawShape>(shape: Shape) {
+  return z.object(shape).meta({ additionalProperties: false });
 }

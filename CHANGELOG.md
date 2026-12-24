@@ -6,6 +6,42 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.5.0 (2026-12-24)
+The server now uses `@modelcontextprotocol/server` 2.6.0 in place of `@modelcontextprotocol/sdk` 1.x. A new install
+brings 6 packages where 0.4.21 brought 97, because the HTTP, OAuth and client packages are no longer included.
+
+**Node.js 20 or later is now required.** 0.4.21 accepted Node 18, and the new SDK does not.
+
+Tool names, titles, descriptions, arguments and required arguments are the same as in 0.4.21. This release also
+brings new county data, described below. Apart from that data, only the following changes for your client:
+- The text of an argument error is worded differently. For example, "MCP error -32602: Input validation error: Invalid
+  arguments for tool find_county: Required at query" is now "Input validation error: Invalid arguments for tool
+  find_county: query: Invalid input: expected string, received undefined". It is still a tool result with `isError`. If
+  your client matches on the old text, update it.
+- Calling a tool that doesn't exist returns a JSON-RPC error with code -32602. It used to return a tool result with
+  `isError`.
+- A malformed `initialize`, `tools/list` or `tools/call` request gets error code -32602, which used to be -32603.
+- When the client closes the server's stdout, the server exits with code 0. 0.4.21 crashed with an EPIPE error.
+- A `tools/call` request that uses MCP's tasks feature now runs as an ordinary call. It used to be refused.
+- In `tools/list`, input schemas name JSON Schema 2020-12 in `$schema` (it was draft-07), and the
+  `execution.taskSupport` field is gone.
+- A `find_county` query or an owner name that is just one emoji, such as a house, is now refused as too short, because
+  it counts as one character. It used to count as two. Emoji made of several characters, such as flags, still pass.
+
+The county data comes from `@urbankitstudio/atlas` ^0.9.37, which adds 53 counties in 19 states. The atlas now has
+1,078 counties and 1,062 endpoints. You can query 963 of the counties (was 910) and search by owner in 802 of those (was
+749). A few things to know about the new data:
+- Six of the new counties mark some owners as private or protected: Posey IN, Belmont OH, Roanoke VA, and Coffee,
+  Jefferson and Washington TN. The query URLs from `build_owner_query` skip those owners. Palm Beach FL, which was
+  already in the atlas, now works the same way. We removed its second endpoint, the statewide Florida layer, because
+  that layer doesn't show which owners are protected.
+- The layer for Anne Arundel MD has no parcels in Annapolis, and the one for Midland MI has none in the City of Midland.
+  The tools say so in their answers.
+- Humphreys and Marshall TN write the street first and the house number last, as in "MAIN ST 101", so an address search
+  has to use that order.
+
+SECURITY-NOTES.md is rewritten for the new dependencies.
+
 ## 0.4.21 (2026-12-24)
 
 This release moves to `@urbankitstudio/atlas` ^0.9.36, so you can query 99 more counties: 50 in Minnesota, 21 in
