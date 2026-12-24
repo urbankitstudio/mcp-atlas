@@ -16,9 +16,9 @@ Installing this package adds six packages to your machine, counting this one:
 | `@modelcontextprotocol/server` | The MCP protocol and the stdio transport |
 | `@modelcontextprotocol/core` | The protocol's message schemas |
 | `zod` | Checks tool arguments and protocol messages |
-| `@opentelemetry/api` | A dependency of the MCP server package |
+| `@opentelemetry/api` | Required by the MCP server package and loaded with it. This server sends no telemetry |
 
-Version 0.4.20 installed 97 packages, because the older `@modelcontextprotocol/sdk` also
+Version 0.4.21 installed 97 packages, because the older `@modelcontextprotocol/sdk` also
 contains an HTTP server, OAuth support and a client that starts other programs.
 `test/production-dependencies.test.mjs` fails if anything is added to the list above. It reads
 the lockfile in our repository, which isn't part of the published package. If a later release
@@ -31,7 +31,7 @@ Run `npm ls --all` in your own project to see exactly what you have.
   the URLs in an answer are for you to open.
 - **It starts no other programs** and runs no shell commands.
 - **It reads one file through `node:fs`**, its own `package.json`, to report its version.
-- **It loads four Node built-in modules**, which are `node:fs`, `node:path`, `node:url` and
+- **It loads four of Node's built-in modules**: `node:fs`, `node:path`, `node:url` and
   `node:process`.
 
 We checked this in two ways on 2026-12-24. We searched our source and the installed packages
@@ -74,15 +74,17 @@ these versions again whenever that package is updated.
 
 ## Tool arguments
 
-Every free-text argument refuses control characters, line breaks and bidi controls, so text
-passed to a tool can't add a line of its own to the answer. Single quotes in an owner name
-are doubled before the name goes into a query, so the name can't end its SQL string early.
-`%` and `_` are not escaped. They work as wildcards, so a name that contains one can match
-more owners than the exact text would.
+Every free-text argument refuses control characters, line breaks and the characters that change
+text direction, so text passed to a tool can't add a line of its own to the answer.
+
+When you search by owner name, the server returns a query URL with the name inside a SQL
+condition. It doubles any single quotes in the name first, so the name can't end its SQL string
+early. `%` and `_` are not escaped. They work as wildcards, so a name that contains one can
+match more owners than the exact text would.
 
 ## When a dependency gets an advisory
 
 The published package has no lockfile, so a new install picks up the newest version that
 each dependency's range allows. A fix released within those ranges reaches new installs
-without a release from us. An `overrides` entry in our `package.json` would change only our
-own checkout, so we don't use one to answer an advisory.
+without a release from us. If you need a fix sooner, add an `overrides` entry to the
+`package.json` of your own project. One in ours would have no effect on your install.

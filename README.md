@@ -386,17 +386,16 @@ Atlas data is embedded in the package (no network calls at startup). The underly
 
 ## Dependencies and security scanners
 
-Installing this server adds six packages, counting this one. Up to 0.4.20 it was 97, because
-the older MCP SDK also brought an HTTP server, OAuth support and a package that starts other
-programs.
+The server makes no network requests and starts no other programs.
 
-The server makes no network requests and starts no other programs. Scanners such as
-[Socket](https://socket.dev/npm/package/@urbankitstudio/mcp-atlas) may still flag code inside
-the dependencies, for example the HTTP transport in the MCP server package or the generated
-validators in zod. [SECURITY-NOTES.md](SECURITY-NOTES.md) lists what gets loaded, how we
-checked it and which alerts to expect.
+Installing it adds six packages, counting this one. Version 0.4.21 added 97, because the older
+MCP SDK also brought an HTTP server, OAuth support and a package that starts other programs.
 
-The tests aren't in the npm package. They are in `test/` in the repository and run in CI.
+If a scanner such as [Socket](https://socket.dev/npm/package/@urbankitstudio/mcp-atlas) flags
+code inside the dependencies, it is probably code this server never starts, such as the HTTP
+transport in the MCP server package. It may also flag zod, which generates its validators while
+the server runs. [SECURITY-NOTES.md](SECURITY-NOTES.md) lists what gets loaded, how we checked
+it and which alerts to expect.
 
 ## License
 

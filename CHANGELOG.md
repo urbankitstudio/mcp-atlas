@@ -6,26 +6,27 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
-## Unreleased
+## 0.5.0 (2026-12-24)
 The server now uses `@modelcontextprotocol/server` 2.6.0 in place of `@modelcontextprotocol/sdk` 1.x. A new install
-brings 6 packages where 0.4.20 brought 97, because the HTTP, OAuth and client packages are no longer included.
+brings 6 packages where 0.4.21 brought 97, because the HTTP, OAuth and client packages are no longer included.
 
-**Node.js 20 or later is now required.** 0.4.20 accepted Node 18, and the new SDK does not.
+**Node.js 20 or later is now required.** 0.4.21 accepted Node 18, and the new SDK does not.
 
-Tool names, titles, descriptions, arguments and required arguments are the same as in 0.4.20, and so are the answers to
-valid calls. A client can notice these differences:
+Tool names, titles, descriptions, arguments and required arguments are the same as in 0.4.21. So are the answers to
+valid calls, apart from the emoji case at the end of this list. A client can notice these differences:
 - The text of an argument error is worded differently. For example, "MCP error -32602: Input validation error: Invalid
   arguments for tool find_county: Required at query" is now "Input validation error: Invalid arguments for tool
-  find_county: query: Invalid input: expected string, received undefined". It is still a tool result with `isError`.
+  find_county: query: Invalid input: expected string, received undefined". It is still a tool result with `isError`. If
+  your client matches on the old text, update it.
 - Calling a tool that doesn't exist returns a JSON-RPC error with code -32602. It used to return a tool result with
   `isError`.
 - A malformed `initialize`, `tools/list` or `tools/call` request gets error code -32602, which used to be -32603.
-- When the client closes the server's stdout, the server exits with code 0. 0.4.20 crashed with an EPIPE error.
-- A `tools/call` that asks for a task is answered as an ordinary call. It used to be refused.
+- When the client closes the server's stdout, the server exits with code 0. 0.4.21 crashed with an EPIPE error.
+- A `tools/call` request that uses MCP's tasks feature now runs as an ordinary call. It used to be refused.
 - In `tools/list`, input schemas name JSON Schema 2020-12 in `$schema` (it was draft-07), and the
   `execution.taskSupport` field is gone.
-- The minimum length of a `find_county` query or an owner name counts an emoji as one character, where it used to count
-  two, so a single emoji is now refused as too short.
+- A `find_county` query or an owner name that is a single emoji is now refused as too short. The two-character minimum
+  used to count an emoji as two characters.
 
 SECURITY-NOTES.md is rewritten for the new dependencies.
 
