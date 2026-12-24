@@ -20,7 +20,10 @@ Installing this package adds six packages to your machine, counting this one:
 
 Version 0.4.20 installed 97 packages, because the older `@modelcontextprotocol/sdk` also
 contains an HTTP server, OAuth support and a client that starts other programs.
-`test/production-dependencies.test.mjs` fails if anything is added to the list above.
+`test/production-dependencies.test.mjs` fails if anything is added to the list above. It reads
+the lockfile in our repository, which isn't part of the published package. If a later release
+of the MCP server package adds a dependency, a new install gets it before our test can see it.
+Run `npm ls --all` in your own project to see exactly what you have.
 
 ## What the server does when it runs
 
@@ -48,21 +51,34 @@ was working.
   `@modelcontextprotocol/server` contains a `new Function` call too, which didn't run in our
   check. The server doesn't need either one. When we started it with Node's
   `--disallow-code-generation-from-strings` option, it gave the same answers.
-- **File system access.** This is the `package.json` read described above.
+- **File system access.** This server reads its own `package.json`, as described above. The
+  MCP server package also has `dist/ext/skills/node.mjs`, which imports `node:fs` and
+  `node:fs/promises`, and this server doesn't load it.
 
 ## Libraries that npm audit can't see
 
-`@modelcontextprotocol/server` 2.6.0 has ajv 8.18.0, ajv-formats 3.0.1 and fast-uri 3.1.9
-built into its own files. `npm audit` reads the list of installed packages, so it doesn't
-check those copies. We ran it on those exact versions separately on 2026-12-24 and it
-reported 0 vulnerabilities. A fix to one of them reaches you when the MCP project releases a
-new version of its package, so check these versions again whenever that package is updated.
+`@modelcontextprotocol/server` 2.6.0 has these libraries built into its own files:
+
+- ajv 8.18.0
+- ajv-formats 3.0.1
+- fast-uri 3.1.9
+- fast-deep-equal 3.1.3
+- json-schema-traverse 1.0.0
+- @cfworker/json-schema 4.1.1
+- content-type 1.0.5
+
+`npm audit` reads the list of installed packages, so it doesn't check those copies. We ran it
+on those exact versions separately on 2026-12-24 and it reported 0 vulnerabilities. A fix to
+one of them reaches you when the MCP project releases a new version of its package, so check
+these versions again whenever that package is updated.
 
 ## Tool arguments
 
 Every free-text argument refuses control characters, line breaks and bidi controls, so text
 passed to a tool can't add a line of its own to the answer. Single quotes in an owner name
-are doubled before the name goes into a query, so the name can't change the query.
+are doubled before the name goes into a query, so the name can't end its SQL string early.
+`%` and `_` are not escaped. They work as wildcards, so a name that contains one can match
+more owners than the exact text would.
 
 ## When a dependency gets an advisory
 

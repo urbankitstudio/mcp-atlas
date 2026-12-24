@@ -19,12 +19,13 @@ valid calls. A client can notice these differences:
   find_county: query: Invalid input: expected string, received undefined". It is still a tool result with `isError`.
 - Calling a tool that doesn't exist returns a JSON-RPC error with code -32602. It used to return a tool result with
   `isError`.
-- A malformed `initialize` or `tools/call` request gets error code -32602, which used to be -32603.
+- A malformed `initialize`, `tools/list` or `tools/call` request gets error code -32602, which used to be -32603.
+- When the client closes the server's stdout, the server exits with code 0. 0.4.20 crashed with an EPIPE error.
 - A `tools/call` that asks for a task is answered as an ordinary call. It used to be refused.
 - In `tools/list`, input schemas name JSON Schema 2020-12 in `$schema` (it was draft-07), and the
   `execution.taskSupport` field is gone.
-- Length limits count an emoji as one character, where they used to count two. A `find_county` query or an owner name
-  that is a single emoji is now refused as too short.
+- The minimum length of a `find_county` query or an owner name counts an emoji as one character, where it used to count
+  two, so a single emoji is now refused as too short.
 
 SECURITY-NOTES.md is rewritten for the new dependencies.
 
