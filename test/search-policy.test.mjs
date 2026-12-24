@@ -320,6 +320,22 @@ test("every flagged endpoint in the installed atlas gets the exclusion in its ow
     // flagged rows, and the flag keeps them withheld if it stops.
     "wi-brown":
       "(UPPER(OwnerNme1) LIKE UPPER('%SMITH%')) AND UPPER(CAST(Confidential AS VARCHAR(255))) NOT LIKE '%1%' AND Confidential IN (0)",
+    // atlas 0.9.37. Counted on the live layers on 2026-12-24 with owners containing an A: each clause returned all rows
+    // minus the marked ones. Roanoke had no marked row left with an owner name.
+    "fl-palm-beach":
+      "(UPPER(OWNER_NAME1) LIKE UPPER('%SMITH%')) AND UPPER(CAST(CONFID_FLG AS VARCHAR(255))) NOT LIKE '%Y%' AND CAST(CONFID_FLG AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND CONFID_FLG IN ('N')",
+    "in-posey":
+      "(UPPER(taxOwnerNa) LIKE UPPER('%SMITH%')) AND UPPER(CAST(PrivateRec AS VARCHAR(255))) NOT LIKE '%Y%' AND CAST(PrivateRec AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND PrivateRec IN ('N')",
+    "oh-belmont":
+      "(UPPER(name) LIKE UPPER('%SMITH%')) AND UPPER(CAST(redact AS VARCHAR(255))) NOT LIKE '%1%' AND redact IN (0)",
+    "tn-coffee":
+      "(UPPER(OWNER) LIKE UPPER('%SMITH%')) AND UPPER(CAST(UNLISTOWN AS VARCHAR(255))) NOT LIKE '%Y%' AND CAST(UNLISTOWN AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND UNLISTOWN IN ('N')",
+    "tn-jefferson":
+      "(UPPER(OWNER) LIKE UPPER('%SMITH%')) AND UPPER(CAST(UNLISTOWN AS VARCHAR(255))) NOT LIKE '%Y%' AND CAST(UNLISTOWN AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND UNLISTOWN IN ('N')",
+    "tn-washington":
+      "(UPPER(OWNER) LIKE UPPER('%SMITH%')) AND UPPER(CAST(UNLISTOWN AS VARCHAR(255))) NOT LIKE '%Y%' AND CAST(UNLISTOWN AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND UNLISTOWN IN ('N')",
+    "va-roanoke":
+      "(UPPER(Owner1_LastAndFirst) LIKE UPPER('%SMITH%')) AND UPPER(CAST(OwnerInfoIsProtected AS VARCHAR(255))) NOT LIKE '%YES%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\u00df%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\u017f%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\ufb05%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\ufb06%' AND OwnerInfoIsProtected IN ('NO')",
   };
   const seen = [];
   for (const stateFile of atlas.byStateSlug.values()) {

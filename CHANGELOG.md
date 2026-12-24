@@ -28,6 +28,18 @@ valid calls, apart from the emoji case at the end of this list. A client can not
 - A `find_county` query or an owner name that is a single emoji is now refused as too short. The two-character minimum
   used to count an emoji as two characters.
 
+This release also moves to `@urbankitstudio/atlas` ^0.9.37, which adds 53 counties in 19 states. The atlas now has
+1,078 counties and 1,062 endpoints. You can query 963 of the counties (was 910) and search by owner in 802 of those (was
+749). A few things to know about the new data:
+- Six of the new counties mark some owners as private or protected, and the owner queries this server writes leave those
+  rows out: Posey IN, Belmont OH, Roanoke VA, and Coffee, Jefferson and Washington TN. Palm Beach FL, which was already
+  in the atlas, is now treated the same way. It has one endpoint instead of two, because the statewide Florida layer
+  has no such mark.
+- The layer for Anne Arundel MD has no parcels in Annapolis, and the one for Midland MI has none in the City of Midland.
+  The tools say so in their answers.
+- Humphreys and Marshall TN write the street first and the house number last, as in "MAIN ST 101", so an address search
+  has to use that order.
+
 SECURITY-NOTES.md is rewritten for the new dependencies.
 
 ## 0.4.21 (2026-12-24)

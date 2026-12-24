@@ -827,7 +827,7 @@ test("stdio server: a record with no role field prints no role line in either ou
   });
 });
 
-test("the installed atlas declares exactly two role fields, both Dooly GA's, and every output carries exactly those", async () => {
+test("the installed atlas declares five role fields in four counties, and every output carries exactly those", async () => {
   const declared = [];
   for (const file of atlas.byStateSlug.values()) {
     for (const c of file.counties) {
@@ -836,7 +836,13 @@ test("the installed atlas declares exactly two role fields, both Dooly GA's, and
       }
     }
   }
-  assert.deepEqual(declared.sort(), ["ga-dooly:address1:mailing-fallback", "ga-dooly:stdirect:situs-directional"]);
+  assert.deepEqual(declared.sort(), [
+    "ga-ben-hill:STDIRECT:situs-directional",
+    "ga-dooly:address1:mailing-fallback",
+    "ga-dooly:stdirect:situs-directional",
+    "ga-echols:STDIRECT:situs-directional",
+    "md-anne-arundel:ASST_STREET_DIR:situs-directional",
+  ]);
 
   // A server with NO preload, so the fixture counties are not in it: the whole installed atlas.
   const roleLines = { get_parcel_endpoint: [], find_county: [] };
@@ -861,8 +867,14 @@ test("the installed atlas declares exactly two role fields, both Dooly GA's, and
   for (const tool of Object.keys(roleLines)) {
     assert.deepEqual(
       roleLines[tool],
-      [`ga-dooly|  ${DIRECTIONAL_LINE}`, `ga-dooly|  ${FALLBACK_LINE}`],
-      `${tool}: exactly Dooly's two role lines in the whole atlas`,
+      [
+        `ga-dooly|  ${DIRECTIONAL_LINE}`,
+        `ga-dooly|  ${FALLBACK_LINE}`,
+        `ga-ben-hill|  ${DIRECTIONAL_LINE.replace("stdirect", "STDIRECT")}`,
+        `ga-echols|  ${DIRECTIONAL_LINE.replace("stdirect", "STDIRECT")}`,
+        `md-anne-arundel|  ${DIRECTIONAL_LINE.replace("stdirect", "ASST_STREET_DIR")}`,
+      ],
+      `${tool}: exactly these five role lines in the whole atlas`,
     );
   }
 });
@@ -899,7 +911,7 @@ test("partial coverage: Providence RI prints the structured line in find_county 
 
 test("partial coverage: the line is built from the field, so every partial record in the installed atlas prints its own", async () => {
   const partial = partialRecords();
-  assert.deepEqual(partial.map((c) => c.id).sort(), ["me-cumberland", "me-kennebec", "me-york", "nh-hillsborough", "ri-kent", "ri-providence", "ri-washington"]);
+  assert.deepEqual(partial.map((c) => c.id).sort(), ["md-anne-arundel", "me-cumberland", "me-kennebec", "me-york", "mi-midland", "nh-hillsborough", "ri-kent", "ri-providence", "ri-washington"]);
   await withServer(async (call) => {
     for (const c of partial) {
       const p = c.partialCoverage;

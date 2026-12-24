@@ -2,7 +2,7 @@
 
 This page describes what the server loads and what it can reach, so that you can check a
 scanner's report against it. We last reviewed it on 2026-12-24 with
-`@modelcontextprotocol/server` 2.6.0, zod 4.6.7 and `@urbankitstudio/atlas` 0.9.35.
+`@modelcontextprotocol/server` 2.6.0, zod 4.6.7 and `@urbankitstudio/atlas` 0.9.37.
 `npm audit` reported 0 vulnerabilities that day.
 
 ## What gets installed
