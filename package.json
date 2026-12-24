@@ -46,12 +46,13 @@
     "typecheck": "tsc --noEmit",
     "smoke": "node test/smoke.mjs",
     "test:currency": "node --test test/atlas-currency.test.mjs",
-    "test:policy": "node --test test/search-policy.test.mjs test/owner-join.test.mjs test/city-datasets.test.mjs test/confirm-registry.test.mjs test/coverage-claims.test.mjs test/tool-input.test.mjs test/log-hygiene.test.mjs",
+    "test:policy": "node --test test/search-policy.test.mjs test/owner-join.test.mjs test/city-datasets.test.mjs test/confirm-registry.test.mjs test/coverage-claims.test.mjs test/tool-input.test.mjs test/log-hygiene.test.mjs test/tool-contract.test.mjs test/production-dependencies.test.mjs",
     "prepublishOnly": "npm run typecheck && npm run build && npm run smoke && npm run test:policy"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
-    "@urbankitstudio/atlas": "^0.9.35"
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@urbankitstudio/atlas": "^0.9.35",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
