@@ -1,66 +1,72 @@
-# Security notes — @urbankitstudio/mcp-atlas
+# Security notes for @urbankitstudio/mcp-atlas
 
-Known advisories in this package's dependency tree, why they are where they are,
-and what was decided. Written down so an audit does not have to re-derive it and
-does not re-raise a closed question.
+This page describes what the server loads and what it can reach, so that you can check a
+scanner's report against it. We last reviewed it on 2026-12-24 with
+`@modelcontextprotocol/server` 2.6.0, zod 4.6.7 and `@urbankitstudio/atlas` 0.9.35.
+`npm audit` reported 0 vulnerabilities that day.
 
-Last reviewed: **2026-08-05**, against `@modelcontextprotocol/sdk@1.30.0`.
+## What gets installed
 
-## Two HIGH advisories, both upstream and both unreachable here
+Installing this package adds six packages to your machine, counting this one:
 
-`npm audit` reports four advisories, two of them HIGH. Both come from the MCP
-SDK's own dependency tree, not from anything this package requires directly:
+| Package | What it does here |
+|---|---|
+| `@urbankitstudio/mcp-atlas` | This server |
+| `@urbankitstudio/atlas` | The county and city data the server answers from |
+| `@modelcontextprotocol/server` | The MCP protocol and the stdio transport |
+| `@modelcontextprotocol/core` | The protocol's message schemas |
+| `zod` | Checks tool arguments and protocol messages |
+| `@opentelemetry/api` | A dependency of the MCP server package |
 
-| Advisory | Path | Reachable from this server? |
-|---|---|---|
-| `fast-uri` host confusion (GHSA-v2hh-gcrm-f6hx, -7p8r-x3mc-p8w7, -4c8g-83qw-93j6) | `sdk → ajv → fast-uri` | Loaded, but **no attack surface** — see below |
-| `ip-address` SSRF / trust bypass (GHSA-mwp4-54f8-5fhr, -4xrf-jv44-h6hh, -22jq-vg5j-6vgg) | `sdk → express-rate-limit → ip-address` | **No** — never loaded |
+Version 0.4.20 installed 97 packages, because the older `@modelcontextprotocol/sdk` also
+contains an HTTP server, OAuth support and a client that starts other programs.
+`test/production-dependencies.test.mjs` fails if anything is added to the list above.
 
-### Why `ip-address` is not loaded
+## What the server does when it runs
 
-`express-rate-limit` is imported only by the SDK's OAuth handlers
-(`dist/esm/server/auth/handlers/{authorize,register,revoke,token}.js`). Those
-serve the HTTP transports. This server uses `StdioServerTransport`, and
-`dist/esm/server/index.js` contains no reference to `auth/handlers` — verified by
-grep against the installed package, not inferred from the dependency graph.
+- **It makes no network requests.** Every answer comes from the installed atlas data, and
+  the URLs in an answer are for you to open.
+- **It starts no other programs** and runs no shell commands.
+- **It reads one file through `node:fs`**, its own `package.json`, to report its version.
+- **It loads four Node built-in modules**, which are `node:fs`, `node:path`, `node:url` and
+  `node:process`.
 
-### Why `fast-uri` has no attack surface here
+We checked this in two ways on 2026-12-24. We searched our source and the installed packages
+for network and process calls, and we recorded every socket, DNS lookup, `fetch` and process
+start while the server answered 98 tool calls. The recorder logged nothing for the server.
+It did log a process, a socket and a `fetch` that we started on purpose to confirm that it
+was working.
 
-This one *is* loaded: `server/index.js` imports `AjvJsonSchemaValidator`, which
-imports `ajv`, which uses `fast-uri` for `format: "uri"` validation. So unlike
-`ip-address` it genuinely executes.
+## What a scanner may still flag
 
-It still has nowhere to go. The advisories describe host confusion when parsing a
-URI — dangerous when a parsed host then drives an outbound request, which is the
-SSRF shape. This server:
+- **Network access.** `@modelcontextprotocol/server` also contains code for HTTP servers.
+  Its main file includes an HTTP transport, which this server never starts. A separate file,
+  `dist/ext/events/node.mjs`, imports `node:http`, `node:https`, `node:net` and `node:dns`,
+  and this server doesn't load it.
+- **Dynamic code (`eval` or `new Function`).** zod uses the `Function` constructor to build
+  faster validators, and it does so while this server runs. The copy of ajv inside
+  `@modelcontextprotocol/server` contains a `new Function` call too, which didn't run in our
+  check. The server doesn't need either one. When we started it with Node's
+  `--disallow-code-generation-from-strings` option, it gave the same answers.
+- **File system access.** This is the `package.json` read described above.
 
-- declares **no** `format: "uri"`, `"url"` or `"hostname"` in any tool schema, so
-  nothing routes untrusted input through the vulnerable parser, and
-- makes **no `fetch()` calls at all** — it answers from atlas data bundled at
-  publish time, so there is no request for a confused host to redirect.
+## Libraries that npm audit can't see
 
-## Why this is not fixed here
+`@modelcontextprotocol/server` 2.6.0 has ajv 8.18.0, ajv-formats 3.0.1 and fast-uri 3.1.9
+built into its own files. `npm audit` reads the list of installed packages, so it doesn't
+check those copies. We ran it on those exact versions separately on 2026-12-24 and it
+reported 0 vulnerabilities. A fix to one of them reaches you when the MCP project releases a
+new version of its package, so check these versions again whenever that package is updated.
 
-It cannot be. `overrides` in a published package apply to that package's own
-installs, not to consumers, who resolve the SDK's transitive tree themselves.
-Raising a version here would clean up a local `npm audit` and change nothing for
-anyone who installs this package — the appearance of a fix rather than a fix.
+## Tool arguments
 
-The real remedy is upstream: the SDK bumping `ajv` and `express-rate-limit`, or
-moving its HTTP/OAuth dependencies to optional so stdio consumers never install
-them.
+Every free-text argument refuses control characters, line breaks and bidi controls, so text
+passed to a tool can't add a line of its own to the answer. Single quotes in an owner name
+are doubled before the name goes into a query, so the name can't change the query.
 
-## What was actually done
+## When a dependency gets an advisory
 
-The declared range moved from `^1.29.0` to `^1.30.0`. This raises the floor and
-keeps the package current per the SOAK-AND-ROT policy; it does **not** resolve
-the advisories above, and 1.30.0 was measured to leave both HIGHs in place.
-
-Worth being precise about, because it was initially recorded the other way round:
-a tooling sweep reported that 1.30.0 "closes 2 HIGH SSRF-class CVEs." Installing
-1.30.0 and re-running `npm audit` shows both still present. The bump is hygiene,
-not a security fix, and it should not be cited as one.
-
-Note also that `^1.29.0` already permitted 1.30.0, so consumers installing before
-this change were resolving to it anyway. The floor bump prevents a consumer
-pinning something older; it does not deliver a newer SDK to anyone.
+The published package has no lockfile, so a new install picks up the newest version that
+each dependency's range allows. A fix released within those ranges reaches new installs
+without a release from us. An `overrides` entry in our `package.json` would change only our
+own checkout, so we don't use one to answer an advisory.

@@ -54,6 +54,14 @@ has followed it.
   push and PR triggers because it needs the network, and a flake must never become a
   required check.
 
+## MCP SDK
+
+- The server uses `@modelcontextprotocol/server` (2.x) and zod 4. Don't add
+  `@modelcontextprotocol/sdk` back: it brings 93 packages, including an HTTP server and OAuth.
+- `npm run test:policy` fails if `tools/list` differs from `test/tool-contract.json` or if the
+  production tree gains a package. Agent evaluations in another repository pin the tool
+  names and descriptions, so change that fixture only for a change you mean to make.
+
 ## Standing rules
 
 - No `npm -g` or any other global or machine-wide install. Missing tooling is a blocker to

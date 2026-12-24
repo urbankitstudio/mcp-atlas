@@ -14,6 +14,8 @@ An [MCP](https://modelcontextprotocol.io) server that gives AI assistants direct
 
 ## Quick start
 
+You need Node.js 20 or later.
+
 ### Claude Desktop
 
 Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
@@ -382,28 +384,19 @@ Atlas data is embedded in the package (no network calls at startup). The underly
 
 ---
 
-## What Socket flags, and how much of it is ours
+## Dependencies and security scanners
 
-[Socket](https://socket.dev/npm/package/@urbankitstudio/mcp-atlas)'s supply-chain scanner
-rates this package in the mid-70s. Clicking through shows a long alert list. Each alert,
-checked rather than waved away:
+Installing this server adds six packages, counting this one. Up to 0.4.20 it was 97, because
+the older MCP SDK also brought an HTTP server, OAuth support and a package that starts other
+programs.
 
-| Alert | Whose | What it is |
-|---|---|---|
-| `usesEval` | Not ours | No `eval` or `new Function` anywhere in `src/`. It comes from a dependency. |
-| `unmaintained` (21) | Not ours | Transitive dependencies last published 2017–2021. |
-| `mixedLicense` | Not ours | A dependency published as `BSD-3-Clause AND ISC`. |
-| `noTests` | Ours, by design | `files` ships `dist` only. The suite lives in `test/` and runs in CI. Shipping tests inside the tarball would be the defect. |
-| `networkAccess`, `filesystemAccess`, `envVars`, `shellAccess` | Ours | An MCP server talks to a client over stdio and reads its own config. A server without these could not do the job. |
-| `unpopularPackage`, `noV1` | Ours | Download count and a `0.x` version. Both resolve with time, neither is a code issue. |
+The server makes no network requests and starts no other programs. Scanners such as
+[Socket](https://socket.dev/npm/package/@urbankitstudio/mcp-atlas) may still flag code inside
+the dependencies, for example the HTTP transport in the MCP server package or the generated
+validators in zod. [SECURITY-NOTES.md](SECURITY-NOTES.md) lists what gets loaded, how we
+checked it and which alerts to expect.
 
-Vulnerability and license both come back at **100**, quality at **99**. The number the
-badge shows is the *supply-chain* sub-score, and its single largest deduction is download
-count, a popularity measure wearing a security badge's clothes. Judge the list above, not
-the digit.
-
-The four access alerts are what let the server read its own config and talk to a client
-over stdio, nothing more. It still never executes a query or returns a parcel record.
+The tests aren't in the npm package. They are in `test/` in the repository and run in CI.
 
 ## License
 

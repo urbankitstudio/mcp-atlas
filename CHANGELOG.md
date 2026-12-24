@@ -6,6 +6,28 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## Unreleased
+The server now uses `@modelcontextprotocol/server` 2.6.0 in place of `@modelcontextprotocol/sdk` 1.x. A new install
+brings 6 packages where 0.4.20 brought 97, because the HTTP, OAuth and client packages are no longer included.
+
+**Node.js 20 or later is now required.** 0.4.20 accepted Node 18, and the new SDK does not.
+
+Tool names, titles, descriptions, arguments and required arguments are the same as in 0.4.20, and so are the answers to
+valid calls. A client can notice these differences:
+- The text of an argument error is worded differently. For example, "MCP error -32602: Input validation error: Invalid
+  arguments for tool find_county: Required at query" is now "Input validation error: Invalid arguments for tool
+  find_county: query: Invalid input: expected string, received undefined". It is still a tool result with `isError`.
+- Calling a tool that doesn't exist returns a JSON-RPC error with code -32602. It used to return a tool result with
+  `isError`.
+- A malformed `initialize` or `tools/call` request gets error code -32602, which used to be -32603.
+- A `tools/call` that asks for a task is answered as an ordinary call. It used to be refused.
+- In `tools/list`, input schemas name JSON Schema 2020-12 in `$schema` (it was draft-07), and the
+  `execution.taskSupport` field is gone.
+- Length limits count an emoji as one character, where they used to count two. A `find_county` query or an owner name
+  that is a single emoji is now refused as too short.
+
+SECURITY-NOTES.md is rewritten for the new dependencies.
+
 ## 0.4.20 (2026-12-24)
 Atlas ^0.9.35. Three counties whose parcel layer had stopped answering point at layers that answer:
 - Pinellas County, Florida, on the layer the county publishes on ArcGIS Online, with owners and mailing addresses.
