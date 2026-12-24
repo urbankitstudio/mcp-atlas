@@ -6,12 +6,12 @@
     "url": "https://github.com/urbankitstudio/mcp-atlas",
     "source": "github"
   },
-  "version": "0.4.19",
+  "version": "0.4.20",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@urbankitstudio/mcp-atlas",
-      "version": "0.4.19",
+      "version": "0.4.20",
       "transport": {
         "type": "stdio"
       }

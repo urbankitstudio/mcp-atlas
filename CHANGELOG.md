@@ -6,6 +6,19 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.4.20 (2026-12-24)
+Atlas ^0.9.35. Three counties whose parcel layer had stopped answering point at layers that answer:
+- Pinellas County, Florida, on the layer the county publishes on ArcGIS Online, with owners and mailing addresses.
+- Washington County, Minnesota, on the Metropolitan Council's regional layer, with owners. Its site address is split into
+  house number, street name, street type and direction.
+- Stafford County, Virginia, on the county's public layer, which has no owner or mailing address. The county's own server,
+  which has them, has been down since 2026-12-13.
+
+The lockfile moves hono from 4.13.21 to 4.13.28, which includes a low severity security fix.
+
+Coverage is unchanged at 897 counties, 892 endpoints and 811 counties with an endpoint. No tool name, tool description
+or input schema changed.
+
 ## 0.4.19 (2026-12-23)
 Atlas ^0.9.34. Carries three atlas releases:
 - 0.9.32: Washington and Saunders counties, Nebraska, refused our request to use their parcel data and lose their
