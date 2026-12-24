@@ -29,6 +29,33 @@ valid calls. A client can notice these differences:
 
 SECURITY-NOTES.md is rewritten for the new dependencies.
 
+## 0.4.21 (2026-12-24)
+
+This release moves to `@urbankitstudio/atlas` ^0.9.36, so you can query 99 more counties: 50 in Minnesota, 21 in
+Colorado, 19 in New York, three in Washington, two in Alaska, and one each in Arizona, Missouri, Pennsylvania and
+Virginia. Another 29 counties are recorded without an endpoint, with the reason and the county office to contact.
+
+That brings the atlas to 1,025 counties and 1,010 endpoints. You can query 910 of the counties (was 811) and search by
+owner in 749 of those (was 673).
+
+Limits in the new counties:
+
+- 23 of them have no owner search. In 21 Minnesota counties the owner name is empty on most or all parcels, and the
+  state layer we use for Okanogan and Stevens, Washington, has no owners.
+- In 26 of them, under half the parcels have a house number, so many address searches will find nothing. The `notes` of
+  each record say how many parcels have an address.
+- In the 50 Minnesota counties, the house number, street name, street type and direction are in separate columns, so
+  compare all four when you match an address.
+- Cowlitz County, Washington, also keeps the house number and the street name in separate columns, and the record lists
+  only the street name. Search there by owner or parcel id.
+
+Two of the new sources ask for credit, so show the text in the `credit` field with your results:
+
+- Colorado allows commercial use of its state parcel layer if you credit the State, but you can't resell the data.
+- Navajo County, Arizona, licenses its layer under CC BY 4.0.
+
+No existing county record changed, and no tool name, tool description or input schema changed.
+
 ## 0.4.20 (2026-12-24)
 Atlas ^0.9.35. Three counties whose parcel layer had stopped answering point at layers that answer:
 - Pinellas County, Florida, on the layer the county publishes on ArcGIS Online, with owners and mailing addresses.
