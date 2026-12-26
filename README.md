@@ -4,11 +4,11 @@
 
 [![mcp-atlas MCP server](https://glama.ai/mcp/servers/urbankitstudio/mcp-atlas/badges/card.svg)](https://glama.ai/mcp/servers/urbankitstudio/mcp-atlas)
 
-Find the parcel ArcGIS REST endpoints of 1078 counties across 51 US states (50 states plus DC), 1062 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP).
+Find the parcel ArcGIS REST endpoints of 1099 counties across 51 US states (50 states plus DC), 1083 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP).
 
 An [MCP](https://modelcontextprotocol.io) server that gives AI assistants direct access to UrbanKit Studio's atlas of manually verified county parcel GIS services. Ask Claude or Cursor to find the ArcGIS REST endpoint for any covered county, get the exact owner-search query URL, and look up parcel data — without needing to know anything about ArcGIS REST API conventions.
 
-**Coverage:** 1078 counties across 51 US states (50 states plus DC), 1062 endpoints, 1062 of them live (atlas 0.9.37). 963 of the counties have an endpoint; for the other 115 the atlas records why not (see "A county we cannot serve" below).
+**Coverage:** 1099 counties across 51 US states (50 states plus DC), 1083 endpoints, 1083 of them live (atlas 0.9.42). 984 of the counties have an endpoint; for the other 115 the atlas records why not (see "A county we cannot serve" below).
 
 ---
 
@@ -163,9 +163,9 @@ for one county. For a named owner, use
 that flags confidential owners it prints the `Confidential flag:` exclusion
 to AND into any query of your own, and prints its own sample owner query in
 place of the atlas's, so the one sample shown carries this server's clauses.
-Where a record gives a column a role (atlas 0.9.7; today only Dooly County, GA:
-a second owner-mailing line and the site address's directional, both columns
-you cannot search on) it prints one `Field role:` line per such column after
+Some records give a column a role (since atlas 0.9.7). Dooly County, GA has both
+kinds: a second owner-mailing line and the site address's directional. For a
+record like that it prints one `Field role:` line per such column after
 the searchable fields, saying how to read it.
 Where the owners sit in a joined table, the owner field line names the table
 and the sample owner query goes to it.

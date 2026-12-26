@@ -272,11 +272,11 @@ test("the three flagged owner query URLs carry these exact encoded where clauses
   const expected = {
     "tx-harris": [
       "(UPPER(owner_name_1)%20LIKE%20UPPER('%25SMITH%25'))%20AND%20UPPER(CAST(confidential_flag%20AS%20VARCHAR(255)))%20NOT%20LIKE%20'%25Y%25'%20AND%20CAST(confidential_flag%20AS%20VARCHAR(255))%20NOT%20LIKE%20'%25%E1%BA%99%25'%20AND%20confidential_flag%20IN%20('%20%20%20%20%20%20%20%20%20%20'%2C%20'N%20%20%20%20%20%20%20%20%20'%2C%20'NNN%20%20%20%20%20%20%20'%2C%20'NNNNNNNNNN')",
-      "HCAD_NUM,acct_num,owner_name_1,owner_name_2,site_str_num,site_str_name,site_city,site_zip,mail_addr_1,confidential_flag",
+      "HCAD_NUM,acct_num,owner_name_1,owner_name_2,site_str_num,site_str_num_sfx,site_str_pfx,site_str_name,site_str_sfx,site_city,site_zip,mail_addr_1,confidential_flag",
     ],
     "tx-collin": [
       "(UPPER(GIS_DBO_AD_Entity_file_as_name)%20LIKE%20UPPER('%25SMITH%25'))%20AND%20UPPER(CAST(GIS_DBO_AD_Entity_confidential_%20AS%20VARCHAR(255)))%20NOT%20LIKE%20'%25T%25'%20AND%20CAST(GIS_DBO_AD_Entity_confidential_%20AS%20VARCHAR(255))%20NOT%20LIKE%20'%25%E1%BA%97%25'%20AND%20CAST(GIS_DBO_AD_Entity_confidential_%20AS%20VARCHAR(255))%20NOT%20LIKE%20'%25%EF%AC%85%25'%20AND%20CAST(GIS_DBO_AD_Entity_confidential_%20AS%20VARCHAR(255))%20NOT%20LIKE%20'%25%EF%AC%86%25'%20AND%20GIS_DBO_AD_Entity_confidential_%20IN%20('F')",
-      "GIS_DBO_AD_Entity_file_as_name,GIS_DBO_AD_Entity_situs_display,GIS_DBO_Parcel_PROP_ID,GIS_DBO_Parcel_GEO_ID,GIS_DBO_AD_Entity_confidential_",
+      "GIS_DBO_AD_Entity_file_as_name,GIS_DBO_AD_Entity_addr_line2,GIS_DBO_AD_Entity_addr_line1,GIS_DBO_AD_Entity_situs_display,GIS_DBO_Parcel_PROP_ID,GIS_DBO_Parcel_GEO_ID,GIS_DBO_AD_Entity_confidential_",
     ],
     "tx-ector": [
       "(UPPER(owner_name)%20LIKE%20UPPER('%25SMITH%25'))%20AND%20UPPER(CAST(conf_flg%20AS%20VARCHAR(255)))%20NOT%20LIKE%20'%251%25'%20AND%20conf_flg%20IN%20(0)",
@@ -336,9 +336,24 @@ test("every flagged endpoint in the installed atlas gets the exclusion in its ow
       "(UPPER(OWNER) LIKE UPPER('%SMITH%')) AND UPPER(CAST(UNLISTOWN AS VARCHAR(255))) NOT LIKE '%Y%' AND CAST(UNLISTOWN AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND UNLISTOWN IN ('N')",
     "tn-washington":
       "(UPPER(OWNER) LIKE UPPER('%SMITH%')) AND UPPER(CAST(UNLISTOWN AS VARCHAR(255))) NOT LIKE '%Y%' AND CAST(UNLISTOWN AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND UNLISTOWN IN ('N')",
+    // atlas 0.9.42. 1 marks an owner the county keeps back and 0 every other row. No cell was empty on 2026-12-26.
+    "ga-dooly":
+      "(UPPER(lastname) LIKE UPPER('%SMITH%')) AND UPPER(CAST(no_release AS VARCHAR(255))) NOT LIKE '%1%' AND no_release IN (0)",
+    "ga-echols":
+      "(UPPER(LASTNAME) LIKE UPPER('%SMITH%')) AND UPPER(CAST(NO_RELEASE AS VARCHAR(255))) NOT LIKE '%1%' AND NO_RELEASE IN (0)",
     "va-roanoke":
       "(UPPER(Owner1_LastAndFirst) LIKE UPPER('%SMITH%')) AND UPPER(CAST(OwnerInfoIsProtected AS VARCHAR(255))) NOT LIKE '%YES%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\u00df%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\u017f%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\ufb05%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\ufb06%' AND OwnerInfoIsProtected IN ('NO')",
   };
+  // atlas 0.9.41: West Virginia's counties share one layer, so their clauses differ only in the county filter.
+  const westVirginia = (id) =>
+    `((CountyID = '${id}') AND UPPER(FullOwnerName) LIKE UPPER('%SMITH%')) AND Sensitive IS NULL`;
+  const wvIds = findState("west-virginia").counties.map((c) => {
+    const id = /^CountyID = '(\d\d)'$/.exec(c.endpoints[0].scopeWhere)?.[1];
+    assert.ok(id, `${c.id}: filtered to one county`);
+    expected[c.id] = westVirginia(id);
+    return id;
+  });
+  assert.equal(new Set(wvIds).size, 55, "55 West Virginia counties, each with a filter of its own");
   const seen = [];
   for (const stateFile of atlas.byStateSlug.values()) {
     for (const c of stateFile.counties) {

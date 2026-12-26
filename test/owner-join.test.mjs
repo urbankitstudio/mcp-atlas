@@ -827,7 +827,7 @@ test("stdio server: a record with no role field prints no role line in either ou
   });
 });
 
-test("the installed atlas declares five role fields in four counties, and every output carries exactly those", async () => {
+test("the installed atlas declares seventeen role fields in sixteen counties, and every output carries exactly those", async () => {
   const declared = [];
   for (const file of atlas.byStateSlug.values()) {
     for (const c of file.counties) {
@@ -837,11 +837,23 @@ test("the installed atlas declares five role fields in four counties, and every 
     }
   }
   assert.deepEqual(declared.sort(), [
+    "ak-kodiak-island:PACS_Data_Street_Direction:situs-directional",
     "ga-ben-hill:STDIRECT:situs-directional",
     "ga-dooly:address1:mailing-fallback",
     "ga-dooly:stdirect:situs-directional",
+    "ga-dougherty:MailAddress1:mailing-fallback",
     "ga-echols:STDIRECT:situs-directional",
+    "ga-effingham:address2:mailing-fallback",
+    "ia-johnson:PreDirection:situs-directional",
     "md-anne-arundel:ASST_STREET_DIR:situs-directional",
+    "mn-meeker:DIRECTION:situs-directional",
+    "ne-douglas:ADDRESS1:mailing-fallback",
+    "or-malheur:ADD1:mailing-fallback",
+    "tx-bexar:AddrLn1:mailing-fallback",
+    "tx-collin:GIS_DBO_AD_Entity_addr_line1:mailing-fallback",
+    "tx-dallas:TAXPAADD1:mailing-fallback",
+    "tx-denton:ADDR_LINE1:mailing-fallback",
+    "tx-harris:site_str_pfx:situs-directional",
   ]);
 
   // A server with NO preload, so the fixture counties are not in it: the whole installed atlas.
@@ -868,13 +880,25 @@ test("the installed atlas declares five role fields in four counties, and every 
     assert.deepEqual(
       roleLines[tool],
       [
+        `ak-kodiak-island|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "PACS_Data_Street_Direction (Street Direction)")}`,
+        `ga-dougherty|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "MailAddress1 (Owner Mailing Address, First Line)")}`,
+        `ga-effingham|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "address2 (Owner Mailing Line 2)")}`,
         `ga-dooly|  ${DIRECTIONAL_LINE}`,
         `ga-dooly|  ${FALLBACK_LINE}`,
-        `ga-ben-hill|  ${DIRECTIONAL_LINE.replace("stdirect", "STDIRECT")}`,
-        `ga-echols|  ${DIRECTIONAL_LINE.replace("stdirect", "STDIRECT")}`,
-        `md-anne-arundel|  ${DIRECTIONAL_LINE.replace("stdirect", "ASST_STREET_DIR")}`,
+        `ga-ben-hill|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "STDIRECT (Street Direction)")}`,
+        `ga-echols|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "STDIRECT (Street Direction)")}`,
+        `ia-johnson|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "PreDirection (Street Direction)")}`,
+        `md-anne-arundel|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "ASST_STREET_DIR (Street Direction)")}`,
+        `mn-meeker|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "DIRECTION (Street Direction)")}`,
+        `ne-douglas|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "ADDRESS1 (Owner Mailing Address, First Line)")}`,
+        `or-malheur|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "ADD1 (Owner Mailing Address, First Line)")}`,
+        `tx-harris|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "site_str_pfx (Site Street Direction)")}`,
+        `tx-dallas|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "TAXPAADD1 (Taxpayer Mailing Address, First Line)")}`,
+        `tx-bexar|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "AddrLn1 (Owner Mailing Address, First Line)")}`,
+        `tx-collin|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "GIS_DBO_AD_Entity_addr_line1 (Owner Mailing Address, First Line)")}`,
+        `tx-denton|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "ADDR_LINE1 (Owner Mailing Address, First Line)")}`,
       ],
-      `${tool}: exactly these five role lines in the whole atlas`,
+      `${tool}: exactly these role lines in the whole atlas`,
     );
   }
 });
@@ -911,7 +935,7 @@ test("partial coverage: Providence RI prints the structured line in find_county 
 
 test("partial coverage: the line is built from the field, so every partial record in the installed atlas prints its own", async () => {
   const partial = partialRecords();
-  assert.deepEqual(partial.map((c) => c.id).sort(), ["md-anne-arundel", "me-cumberland", "me-kennebec", "me-york", "mi-midland", "nh-hillsborough", "ri-kent", "ri-providence", "ri-washington"]);
+  assert.deepEqual(partial.map((c) => c.id).sort(), ["md-anne-arundel", "me-cumberland", "me-kennebec", "me-york", "mi-midland", "nh-hillsborough", "ri-kent", "ri-providence", "ri-washington", "sd-minnehaha", "tx-dallas", "wy-laramie"]);
   await withServer(async (call) => {
     for (const c of partial) {
       const p = c.partialCoverage;
