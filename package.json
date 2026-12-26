@@ -1,8 +1,8 @@
 {
   "name": "@urbankitstudio/mcp-atlas",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "mcpName": "io.github.urbankitstudio/mcp-atlas",
-  "description": "Find the parcel ArcGIS REST endpoints of 1078 counties across 51 US states (50 states plus DC), 1062 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP), plus verified city code-violation, building-permit and zoning-case datasets.",
+  "description": "Find the parcel ArcGIS REST endpoints of 1099 counties across 51 US states (50 states plus DC), 1083 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP), plus verified city code-violation, building-permit and zoning-case datasets.",
   "keywords": [
     "mcp",
     "mcp-server",
@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",
-    "@urbankitstudio/atlas": "^0.9.37",
+    "@urbankitstudio/atlas": "^0.9.42",
     "zod": "^4.6.7"
   },
   "devDependencies": {

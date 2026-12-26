@@ -6,6 +6,33 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.5.2 (2026-12-26)
+
+Please update to this version. It requires version 0.9.42 of `@urbankitstudio/atlas`, which leaves out two owners in
+Echols County, Georgia who should not be shown.
+
+The county marks those two parcels in its column `NO_RELEASE`, and atlas 0.9.37 to 0.9.41 did not tell the server about
+it. If you installed the server while one of those versions was current, `build_owner_query` for Echols can still return
+the two owners. In 0.5.2 the query ends with `NO_RELEASE IN (0)`, which keeps all the other parcels.
+
+How to update:
+
+- If you start the server with `npx -y @urbankitstudio/mcp-atlas`, restart your client, and npm will fetch 0.5.2. An
+  older npm may keep using the copy it already has. To be sure, write the package name in your settings as
+  `@urbankitstudio/mcp-atlas@latest`.
+- If you installed the package with `npm install`, or your settings name an older version, change it to 0.5.2.
+
+If you saved owners from Echols County, delete all of the county's rows after you have updated, and load them again.
+
+This version also has the county data we have added since atlas 0.9.37:
+
+- You can look up parcels in 21 more counties. The changelog of `@urbankitstudio/atlas` names them under 0.9.40.
+- West Virginia uses the state's 2025 parcel layer. Until now its data was from 2023.
+- Dooly County, Georgia has the same `NO_RELEASE` column as Echols, so its owner query gets the same condition. No
+  parcel is marked there today.
+
+The tools, their names and their arguments are the same as in 0.5.1.
+
 ## 0.5.1 (2026-12-26)
 
 The server now understands `nullIsSafe`, a new field in the county data that West Virginia needs. Please update if you
