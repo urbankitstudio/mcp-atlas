@@ -6,6 +6,21 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.5.1 (2026-12-26)
+
+The server now understands `nullIsSafe`, a new field in the county data that West Virginia needs. Please update if you
+search West Virginia, because version 0.5.0 won't offer an owner query for any county in the state once it runs with
+version 0.9.41 of `@urbankitstudio/atlas`.
+
+Some county layers have a column that marks protected owners. In most of them an empty cell doesn't tell you whether the
+owner is protected, so the server leaves those rows out. West Virginia's new state layer is different: it has `Y` on a
+protected parcel and leaves the column empty on every other one. Atlas 0.9.41 marks the state's 55 counties with
+`nullIsSafe: true`, and `build_owner_query` then ends their queries with `Sensitive IS NULL`. That keeps the unmarked
+owners and leaves out the protected ones. Queries for all other counties are the same as before.
+
+A new install takes the newest atlas 0.9 version by itself. If you installed the server earlier, reinstall it after atlas
+0.9.41 is out to get the new West Virginia data.
+
 ## 0.5.0 (2026-12-24)
 The server now uses `@modelcontextprotocol/server` 2.6.0 in place of `@modelcontextprotocol/sdk` 1.x. A new install
 brings 6 packages where 0.4.21 brought 97, because the HTTP, OAuth and client packages are no longer included.

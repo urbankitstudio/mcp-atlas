@@ -740,6 +740,7 @@ async function run() {
     // The whole line, pinned: the label, the clause and the instruction.
     const flagLine = `Confidential flag: ${exclusion} (the county flags confidential owners in ${field}; AND this into every query, and never show or pass on a flagged row)`;
     assert(ownerText.split("\n").includes(flagLine), `build_owner_query prints ${name} ${st}'s Confidential flag line`);
+    assert(ownerText.includes(`  - Owners flagged as confidential are excluded, and `) && ownerText.includes(`${field} comes back with each row`), `build_owner_query says which owners ${name} ${st}'s query leaves out`);
 
     sendMessage(proc, confId++, "tools/call", { name: "get_parcel_endpoint", arguments: { state: st, county: name } });
     const epText = (await readResponse(proc)).result?.content?.[0]?.text ?? "";
