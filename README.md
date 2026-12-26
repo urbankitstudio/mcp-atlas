@@ -244,7 +244,10 @@ excludes more than the atlas's trimmed-equality rule: for `SEALED`, the cells
 ` SEALED` and `UNSEALED` drop out as well. The cast lets one form serve a text
 or an integer column, and UPPER on both sides compares the flag without regard
 to case. A row with no flag recorded (NULL) counts as flagged and drops
-out. The flag column comes back with each row; never show or pass on a row
+out, unless the atlas record says `nullIsSafe: true` (atlas 0.9.41). West
+Virginia's layer has `Y` in `Sensitive` on a protected parcel and leaves the
+column empty on every other one, so its query ends with `Sensitive IS NULL`.
+The flag column comes back with each row; never show or pass on a row
 whose flag is set.
 
 An endpoint is refused, with the reason, rather than handed a query that finds
@@ -262,8 +265,8 @@ layer's `Confidential flag:` line, and on a flagged layer its advice follows
 the flag. With a well-formed flag, the read must request the flag column in
 `outFields` and keep a row only when its flag cell is exactly one of the safe
 values and contains no flag value, dropping every other row (a missing or NULL
-cell included); a layer with no attribute search takes no where clause, so that
-filtering is the reader's, and its `Confidential flag:` line gives that row
+cell included; with `nullIsSafe`, NULL is the cell to keep); a layer with no
+attribute search takes no where clause, so that filtering is the reader's, and its `Confidential flag:` line gives that row
 rule in place of "AND this into every query". With an incomplete flag, the refusal advises no
 read at all: do not read owner fields on that layer. `find_county` and
 `get_parcel_endpoint` carry the same advice in their `Confidential flag:` line,

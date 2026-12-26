@@ -111,8 +111,11 @@ export interface ConfidentialExclusion {
   where: string;
   /** The flag values, uppercased, for a reader that filters rows itself. */
   values: string[];
-  /** The exact raw cells the layer holds for an unflagged owner; every other cell drops out. */
+  /** The exact raw cells the layer holds for an unflagged owner; every other cell drops out.
+   *  Empty only when nullIsSafe is true and the record lists none. */
   safeValues: Array<string | number>;
+  /** True when the record says this layer leaves the column NULL for an unflagged owner. */
+  nullIsSafe: boolean;
 }
 
 export interface IncompleteConfidentialFlag {
@@ -141,6 +144,15 @@ const FLAG_VALUE_RE = /^[A-Za-z0-9]+$/;
 // backend that reads it as an escape would take as the end of the literal.
 const SAFE_VALUE_RE = /^[\x20-\x5b\x5d-\x7e]*$/;
 
+/**
+ * Atlas 0.9.41: `nullIsSafe: true` says the layer leaves the flag column NULL for an unflagged owner
+ * (West Virginia, where 48 of 1,389,855 parcels hold Y and the others NULL, counted 2026-12-26). Only
+ * the boolean `true` counts, as in the atlas; any other value reads as absent, so NULL stays flagged.
+ */
+function readsNullAsSafe(flag: object): boolean {
+  return (flag as { nullIsSafe?: unknown }).nullIsSafe === true;
+}
+
 function flagProblem(flag: unknown): { field: string | null; problem: string | null } {
   if (typeof flag !== "object" || flag === null) {
     return { field: null, problem: "the flag record is not an object" };
@@ -161,6 +173,8 @@ function flagProblem(flag: unknown): { field: string | null; problem: string | n
     }
   }
   const safe: unknown = (flag as { safeValues?: unknown }).safeValues;
+  // With nullIsSafe the record may leave safeValues out. A list that is there is still checked.
+  if (safe === undefined && readsNullAsSafe(flag)) return { field: goodField, problem: null };
   if (!Array.isArray(safe) || safe.length === 0) {
     return { field: goodField, problem: "the flag lists no safe values" };
   }
@@ -247,7 +261,9 @@ function flagProblem(flag: unknown): { field: string | null; problem: string | n
  * lacks the column: a NULL cell makes the comparison UNKNOWN, so the row
  * drops out. Harris has 5,235 NULL cells and Collin 15,003, and both fall
  * outside the clause live. Never COALESCE the cell to '' here: that would serve
- * them. This server stays fail-closed on a NULL cell.
+ * them. The one exception is a record with `nullIsSafe: true` (atlas 0.9.41): its
+ * layer leaves the column NULL for an unflagged owner, so the where keeps those
+ * rows by name, `f IS NULL`, and every filled cell still has to be a safe value.
  */
 /**
  * Every code point outside ASCII whose JavaScript toUpperCase holds an ASCII
@@ -267,14 +283,19 @@ export function confidentialExclusion(flag: ConfidentialFlag | undefined): Confi
   }
   const raw = `CAST(${field} AS VARCHAR(255))`;
   const values = flag.values.map((v) => v.toUpperCase());
-  const safeValues = [...(flag as { safeValues: Array<string | number> }).safeValues];
+  const nullIsSafe = readsNullAsSafe(flag);
+  const safeValues = [...((flag as { safeValues?: Array<string | number> }).safeValues ?? [])];
+  if (nullIsSafe && safeValues.length === 0) {
+    return { kind: "exclude", field, where: `${field} IS NULL`, values, safeValues, nullIsSafe };
+  }
   const expanders = UPPER_TO_ASCII.filter((ch) => [...ch.toUpperCase()].some((u) => values.some((v) => v.includes(u))));
-  const where = [
+  const listed = [
     ...values.map((v) => `UPPER(${raw}) NOT LIKE '%${escapeSqlLiteral(v)}%'`),
     ...expanders.map((ch) => `${raw} NOT LIKE '%${ch}%'`),
     `${field} IN (${safeValues.map(sqlLiteral).join(", ")})`,
   ].join(" AND ");
-  return { kind: "exclude", field, where, values, safeValues };
+  const where = nullIsSafe ? `(${field} IS NULL OR (${listed}))` : listed;
+  return { kind: "exclude", field, where, values, safeValues, nullIsSafe };
 }
 
 /**
@@ -284,7 +305,17 @@ export function confidentialExclusion(flag: ConfidentialFlag | undefined): Confi
  * clause cannot AND the exclusion in, so the reader filters the rows itself.
  */
 function flaggedRowRule(c: ConfidentialExclusion): string {
-  return `request ${c.field} in outFields and keep a row only when its ${c.field} cell is exactly one of ${JSON.stringify(c.safeValues)} and contains no ${c.values.join(" or ")} in any letter case; drop every other row, a missing or NULL cell included, and never show or pass on such a row`;
+  const listed = `exactly one of ${JSON.stringify(c.safeValues)} and contains no ${c.values.join(" or ")} in any letter case`;
+  const keep = !c.nullIsSafe ? listed : c.safeValues.length === 0 ? "NULL" : `NULL, or is ${listed}`;
+  const gone = c.nullIsSafe ? "a row without the column included" : "a missing or NULL cell included";
+  return `request ${c.field} in outFields and keep a row only when its ${c.field} cell is ${keep}; drop every other row, ${gone}, and never show or pass on such a row`;
+}
+
+/** The note under an owner query: which rows it leaves out, and what to do with the flag column in the answer. */
+export function excludedOwnersNote({ field, nullIsSafe }: ConfidentialExclusion): string {
+  const nulls = nullIsSafe ? `an empty (NULL) ${field} means that the owner isn't flagged` : "a row with no flag recorded (NULL) counts as flagged";
+  const missing = nullIsSafe ? `. Keep ${field} in outFields: if a result doesn't have that column, treat every owner in it as flagged` : "";
+  return `Owners flagged as confidential are excluded, and ${nulls}. ${field} comes back with each row: if one is flagged, do not show or pass it on${missing}`;
 }
 
 /** A safe value as a SQL literal: an integer bare, text quoted with its quotes doubled. */
