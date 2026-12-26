@@ -22,6 +22,7 @@ import {
   ownerQueryRowsNote,
   confidentialExclusion,
   confidentialLine,
+  excludedOwnersNote,
   UPPER_TO_ASCII,
   parcelEndpointSamples,
   ownerRefusal,
@@ -574,6 +575,15 @@ test("nullIsSafe: an owner query is offered, asks for the column, and both advic
   assert.match(confidentialLine(listed), /cell is NULL, or is exactly one of \["N"\] and contains no Y in any letter case; drop/);
   const plain = ownerSearchPolicy({}, { ...ep, attributeSearch: "unsupported", confidentialFlag: { field: "CONF", values: ["Y"], safeValues: ["N"] } });
   assert.match(confidentialLine(plain), /cell is exactly one of \["N"\].*a missing or NULL cell included/, "CONTROL: without nullIsSafe the text is as before");
+});
+
+test("the note under an owner query says what NULL means on this layer, and what a missing column means", () => {
+  const wv = excludedOwnersNote(confidentialExclusion(WV_FLAG));
+  assert.match(wv, /an empty \(NULL\) Sensitive means that the owner isn't flagged\./);
+  assert.match(wv, /Keep Sensitive in outFields: if a result doesn't have that column, treat every owner in it as flagged$/);
+  const plain = excludedOwnersNote(confidentialExclusion({ field: "CONF", values: ["Y"], safeValues: ["N"] }));
+  assert.match(plain, /a row with no flag recorded \(NULL\) counts as flagged\./);
+  assert.doesNotMatch(plain, /isn't flagged|outFields/, "CONTROL: only a nullIsSafe layer gets the longer note");
 });
 
 // A flag that is PRESENT but malformed must never read as "no flag": that

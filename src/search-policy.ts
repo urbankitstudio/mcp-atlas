@@ -311,6 +311,13 @@ function flaggedRowRule(c: ConfidentialExclusion): string {
   return `request ${c.field} in outFields and keep a row only when its ${c.field} cell is ${keep}; drop every other row, ${gone}, and never show or pass on such a row`;
 }
 
+/** The note under an owner query: which rows it leaves out, and what to do with the flag column in the answer. */
+export function excludedOwnersNote({ field, nullIsSafe }: ConfidentialExclusion): string {
+  const nulls = nullIsSafe ? `an empty (NULL) ${field} means that the owner isn't flagged` : "a row with no flag recorded (NULL) counts as flagged";
+  const missing = nullIsSafe ? `. Keep ${field} in outFields: if a result doesn't have that column, treat every owner in it as flagged` : "";
+  return `Owners flagged as confidential are excluded, and ${nulls}. ${field} comes back with each row: if one is flagged, do not show or pass it on${missing}`;
+}
+
 /** A safe value as a SQL literal: an integer bare, text quoted with its quotes doubled. */
 function sqlLiteral(v: string | number): string {
   return typeof v === "number" ? String(v) : `'${escapeSqlLiteral(v)}'`;
