@@ -229,6 +229,7 @@ test("Harris TX: the owner query excludes a flag cell that CONTAINS Y, and reque
     where: "UPPER(CAST(confidential_flag AS VARCHAR(255))) NOT LIKE '%Y%' AND CAST(confidential_flag AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND confidential_flag IN ('          ', 'N         ', 'NNN       ', 'NNNNNNNNNN')",
     values: ["Y"],
     safeValues: ["          ", "N         ", "NNN       ", "NNNNNNNNNN"],
+    nullIsSafe: false,
   });
   assert.equal(
     ownerWhereClause(p.field, p.scopeWhere, "SMITH", p.confidential),
@@ -393,6 +394,7 @@ test("synthetic: a lowercase flag value becomes uppercase in the clause, against
     where: "UPPER(CAST(CONF AS VARCHAR(255))) NOT LIKE '%Y%' AND UPPER(CAST(CONF AS VARCHAR(255))) NOT LIKE '%SEALED%' AND CAST(CONF AS VARCHAR(255)) NOT LIKE '%\u00df%' AND CAST(CONF AS VARCHAR(255)) NOT LIKE '%\u017f%' AND CAST(CONF AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND CAST(CONF AS VARCHAR(255)) NOT LIKE '%\u1e9a%' AND CAST(CONF AS VARCHAR(255)) NOT LIKE '%\ufb02%' AND CAST(CONF AS VARCHAR(255)) NOT LIKE '%\ufb04%' AND CAST(CONF AS VARCHAR(255)) NOT LIKE '%\ufb05%' AND CAST(CONF AS VARCHAR(255)) NOT LIKE '%\ufb06%' AND CONF IN ('-')",
     values: ["Y", "SEALED"],
     safeValues: ["-"],
+    nullIsSafe: false,
   });
 });
 
@@ -501,6 +503,77 @@ test("synthetic: a flag without safe values, or with a bad one, is incomplete", 
     if (safeValues !== undefined) flag.safeValues = safeValues;
     assert.deepEqual(confidentialExclusion(flag), { kind: "incomplete", field: "CONF", problem }, label);
   }
+});
+
+// Atlas 0.9.41: `nullIsSafe: true` on West Virginia's 55 records. The state writes Y in Sensitive on a protected
+// parcel and leaves the column NULL on every other one.
+const WV_FLAG = { field: "Sensitive", values: ["Y"], nullIsSafe: true };
+/** One flag column under its own name, for the clauses that name Sensitive. */
+function sensitiveKept(where, cell) {
+  return sqlite.prepare(`SELECT (${where}) AS kept FROM (SELECT ? AS Sensitive)`).get(cell).kept === 1;
+}
+
+test("nullIsSafe: the where keeps the NULL rows by name, and nothing else", () => {
+  const c = confidentialExclusion(WV_FLAG);
+  assert.deepEqual(c, { kind: "exclude", field: "Sensitive", where: "Sensitive IS NULL", values: ["Y"], safeValues: [], nullIsSafe: true });
+  assert.equal(sensitiveKept(c.where, null), true);
+  for (const cell of ["Y", "y", "", " ", "N", "0", 0, 1]) assert.equal(sensitiveKept(c.where, cell), false, `keeps ${JSON.stringify(cell)}`);
+});
+
+test("nullIsSafe with safe values: NULL and the listed cells stay, in one pair of brackets", () => {
+  const c = confidentialExclusion({ field: "CONF", values: ["Y"], safeValues: ["N"], nullIsSafe: true });
+  const listed = confidentialExclusion({ field: "CONF", values: ["Y"], safeValues: ["N"] });
+  assert.equal(c.where, `(CONF IS NULL OR (${listed.where}))`);
+  for (const cell of [null, "N"]) assert.equal(keptBySqlite(c.where, cell), true, `drops ${JSON.stringify(cell)}`);
+  for (const cell of ["Y", "NY", "", "X"]) assert.equal(keptBySqlite(c.where, cell), false, `keeps ${JSON.stringify(cell)}`);
+  assert.equal(keptBySqlite(listed.where, null), false, "CONTROL: without nullIsSafe a NULL cell drops out");
+  // The OR stays inside its brackets when the owner search is put in front of it.
+  assert.equal(keptBySqlite(`(1=0) AND ${c.where}`, null), false);
+});
+
+test("nullIsSafe counts only as true: any other value leaves NULL flagged", () => {
+  for (const nullIsSafe of [false, "true", 1, null, {}]) {
+    const c = confidentialExclusion({ field: "CONF", values: ["Y"], safeValues: ["N"], nullIsSafe });
+    assert.equal(c.nullIsSafe, false);
+    assert.equal(keptBySqlite(c.where, null), false, JSON.stringify(nullIsSafe));
+    assert.deepEqual(
+      confidentialExclusion({ field: "CONF", values: ["Y"], nullIsSafe }),
+      { kind: "incomplete", field: "CONF", problem: "the flag lists no safe values" },
+    );
+  }
+});
+
+test("nullIsSafe excuses a missing list only: a bad list, a bad column and bad values stay incomplete", () => {
+  for (const [flag, problem] of [
+    [{ ...WV_FLAG, safeValues: [] }, "the flag lists no safe values"],
+    [{ ...WV_FLAG, safeValues: null }, "the flag lists no safe values"],
+    [{ ...WV_FLAG, safeValues: ["y"] }, "a safe value holds a flag value"],
+    [{ ...WV_FLAG, values: [] }, "the flag lists no values"],
+    [{ ...WV_FLAG, field: "Sensitive OR 1=1" }, "the flag names no usable column"],
+  ]) {
+    const c = confidentialExclusion(flag);
+    assert.equal(c.kind, "incomplete", JSON.stringify(flag));
+    assert.equal(c.problem, problem);
+  }
+});
+
+test("nullIsSafe: an owner query is offered, asks for the column, and both advice lines keep the NULL rows", () => {
+  const ep = { ...pagingEndpoint, scopeWhere: "CountyID = '20'", confidentialFlag: WV_FLAG };
+  const p = ownerSearchPolicy({}, ep);
+  assert.equal(p.kind, "offered");
+  const url = new URL(buildArcgisOwnerQuery(ep, p, "SMITH"));
+  assert.equal(url.searchParams.get("where"), "((CountyID = '20') AND UPPER(OWNER_NAME) LIKE UPPER('%SMITH%')) AND Sensitive IS NULL");
+  assert.ok(url.searchParams.get("outFields").split(",").includes("Sensitive"));
+  assert.match(confidentialLine(p), /^Confidential flag: Sensitive IS NULL \(.*AND this into every query/);
+  const refused = ownerSearchPolicy({}, { ...ep, attributeSearch: "unsupported" });
+  assert.match(
+    confidentialLine(refused),
+    /keep a row only when its Sensitive cell is NULL; drop every other row, a row without the column included, and never show/,
+  );
+  const listed = ownerSearchPolicy({}, { ...ep, attributeSearch: "unsupported", confidentialFlag: { ...WV_FLAG, safeValues: ["N"] } });
+  assert.match(confidentialLine(listed), /cell is NULL, or is exactly one of \["N"\] and contains no Y in any letter case; drop/);
+  const plain = ownerSearchPolicy({}, { ...ep, attributeSearch: "unsupported", confidentialFlag: { field: "CONF", values: ["Y"], safeValues: ["N"] } });
+  assert.match(confidentialLine(plain), /cell is exactly one of \["N"\].*a missing or NULL cell included/, "CONTROL: without nullIsSafe the text is as before");
 });
 
 // A flag that is PRESENT but malformed must never read as "no flag": that

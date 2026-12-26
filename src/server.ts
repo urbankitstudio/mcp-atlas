@@ -604,7 +604,7 @@ server.registerTool(
           ...ownerTableNotes(owner, ep).map((note) => `  - ${note}`),
           ...(owner.confidential?.kind === "exclude"
             ? [
-                `  - Owners the county flags confidential are excluded, and a row with no flag recorded (NULL) counts as flagged. ${owner.confidential.field} comes back with each row: if one is flagged, do not show or pass it on`,
+                `  - Owners the county flags confidential are excluded, and ${owner.confidential.nullIsSafe ? `an empty (NULL) ${owner.confidential.field} means that the owner isn't flagged` : "a row with no flag recorded (NULL) counts as flagged"}. ${owner.confidential.field} comes back with each row: if one is flagged, do not show or pass it on`,
               ]
             : []),
           `  - Partial name match (e.g. "SMITH" matches "SMITH JOHN" and "BLACKSMITH LLC")`,
