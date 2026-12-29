@@ -6,6 +6,37 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.6.0 (2026-12-29)
+
+The server now says how old a county's data is. `find_county`, `get_parcel_endpoint` and `build_owner_query` return a new
+line for every endpoint. For Smith County, Tennessee, it says:
+
+```
+Data age: When we looked on December 26, 2026, this data had last been edited on September 30, 2024. That's more than 18 months ago, so treat this data as outdated. Check with the county before you rely on an owner or an address.
+```
+
+Please show that line beside the owners and addresses you read from the endpoint, because a property may have been sold
+after the data was last edited. For counties that give no date, the line says that we don't know how old the data is.
+
+This version needs `@urbankitstudio/atlas` 0.9.44 or a later 0.9 release. The server used 0.9.42 before, and these things
+have changed since that release:
+
+- You can look up parcels in 1199 counties with 0.9.44, 215 more than before.
+- The records of thirteen counties that were already covered have changed. In El Paso, Texas and Erie, New York, for
+  example, the column we gave you for the property address held the owner's mailing address. The other eleven are Santa
+  Clara CA, Franklin KY, Howard and St. Mary's MD, Wayne MI, Northampton NC, Coos OR, Washington TN, Dallas TX, Chittenden
+  VT and Pulaski VA. If you saved rows from any of the thirteen, delete them after you have updated and load them again.
+- Candler and Cook in Georgia, Newton in Missouri and Crawford in Pennsylvania have a column for owners who shouldn't be
+  shown. Their owner queries leave those rows out.
+- `find_county` returns two matches for "Kane County", because the atlas now has the one in Utah as well as the one in
+  Illinois. Add the state to get only one of them.
+
+If you start the server with `npx -y @urbankitstudio/mcp-atlas`, restart your client to get the new version. If you
+installed the package yourself, update it to 0.6.0. If your client's settings name an older version, change the number
+there.
+
+The tools, their names and their arguments are the same as in 0.5.2.
+
 ## 0.5.2 (2026-12-26)
 
 Please update to this version. It requires version 0.9.42 of `@urbankitstudio/atlas`, which leaves out two owners in

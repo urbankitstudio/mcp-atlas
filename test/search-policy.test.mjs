@@ -341,6 +341,15 @@ test("every flagged endpoint in the installed atlas gets the exclusion in its ow
       "(UPPER(lastname) LIKE UPPER('%SMITH%')) AND UPPER(CAST(no_release AS VARCHAR(255))) NOT LIKE '%1%' AND no_release IN (0)",
     "ga-echols":
       "(UPPER(LASTNAME) LIKE UPPER('%SMITH%')) AND UPPER(CAST(NO_RELEASE AS VARCHAR(255))) NOT LIKE '%1%' AND NO_RELEASE IN (0)",
+    // atlas 0.9.43 (Candler, Newton, Crawford) and 0.9.44 (Cook). 1 marks an owner who is kept back, 0 every other row.
+    "ga-candler":
+      "(UPPER(lastname) LIKE UPPER('%SMITH%')) AND UPPER(CAST(no_release AS VARCHAR(255))) NOT LIKE '%1%' AND no_release IN (0)",
+    "ga-cook":
+      "(UPPER(lastname) LIKE UPPER('%SMITH%')) AND UPPER(CAST(no_release AS VARCHAR(255))) NOT LIKE '%1%' AND no_release IN (0)",
+    "mo-newton":
+      "(UPPER(name) LIKE UPPER('%SMITH%')) AND UPPER(CAST(noweb AS VARCHAR(255))) NOT LIKE '%1%' AND noweb IN (0)",
+    "pa-crawford":
+      "(UPPER(OWN_NAME1) LIKE UPPER('%SMITH%')) AND UPPER(CAST(REM_INET_SUPPRESS AS VARCHAR(255))) NOT LIKE '%1%' AND REM_INET_SUPPRESS IN (0)",
     "va-roanoke":
       "(UPPER(Owner1_LastAndFirst) LIKE UPPER('%SMITH%')) AND UPPER(CAST(OwnerInfoIsProtected AS VARCHAR(255))) NOT LIKE '%YES%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\u00df%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\u017f%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\u1e99%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\ufb05%' AND CAST(OwnerInfoIsProtected AS VARCHAR(255)) NOT LIKE '%\ufb06%' AND OwnerInfoIsProtected IN ('NO')",
   };
