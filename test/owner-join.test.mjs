@@ -594,7 +594,9 @@ test("every join-less endpoint of the installed atlas keeps the 0.3.12 request s
         // The 0.3.12 request, re-derived here and never read back from the builder.
         // Since atlas 0.9.23 a field may declare a wireName (Montgomery OH answers only to
         // qualified names), and the request names that field by its wire name.
-        const fields = ep.searchFields.filter((sf) => sf.searchable).map((sf) => sf.wireName ?? sf.name);
+        // Since atlas 0.9.47 every line of a mailing block comes back, also those that cannot be searched (Pima AZ).
+        const inBlock = (sf) => ["mailing-name", "mailing-line", "mailing-zip"].includes(sf.role);
+        const fields = ep.searchFields.filter((sf) => sf.searchable || inBlock(sf)).map((sf) => sf.wireName ?? sf.name);
         if (p.confidential?.kind === "exclude" && !fields.includes(p.confidential.field)) fields.push(p.confidential.field);
         const where = encodeURIComponent(ownerWhereClause(p.field, p.scopeWhere, "SMITH", p.confidential));
         const expected =
@@ -799,6 +801,8 @@ test("owner search: Pima is searched by ADDRESSEE, and a plain address column is
   const policy = ownerSearchPolicy(pima, pima.endpoints[0]);
   assert.equal(policy.kind, "offered");
   assert.equal(policy.field, "ADDRESSEE");
+  const asked = new URL(buildArcgisOwnerQuery(pima.endpoints[0], policy, "SMITH")).searchParams.get("outFields").split(",");
+  assert.deepEqual(asked, ["PARCEL", "ADDRESSEE", "SITE_ADDRESS", "MAIL1", "MAIL2", "MAIL3", "MAIL4", "MAIL5", "ZIP"], "every mailing line comes back, so a notice in any of them is seen");
   const address = plainEndpoint({ searchFields: [{ name: "OWNER_ADDR", label: "Owner Address", searchable: true }] });
   assert.notEqual(ownerSearchPolicy(pima, address).kind, "offered");
 });

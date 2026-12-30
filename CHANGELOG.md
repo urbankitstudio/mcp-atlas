@@ -12,7 +12,8 @@ You can now search by owner name in Pima County, Arizona. `build_owner_query` sa
 because the column is called `ADDRESSEE` and we took it for an address. No other county's owner search changes.
 
 Pima writes the owner's mailing address over several columns. `find_county` and `get_parcel_endpoint` now say how to read
-them, so a name isn't shown as an address. This needs atlas 0.9.47, which marks those columns.
+them, so a name isn't shown as an address. The owner query asks for all of those columns, because a notice such as
+`CONFIDENTIAL` in any of them means the row must not be shown. This needs atlas 0.9.47, which marks the columns.
 
 ## 0.6.0 (2026-12-30)
 

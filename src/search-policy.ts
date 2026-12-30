@@ -385,6 +385,15 @@ export function fieldRoleLines(endpoint: Pick<EndpointRecord, "searchFields">): 
   return lines;
 }
 
+/**
+ * A column of an owner-mailing block. The owner query asks for all of them, also
+ * the ones that can't be searched, because a redaction marker in any line
+ * withholds the row and an agent can only check the lines it gets.
+ */
+function inMailingBlock(sf: Pick<EndpointRecord["searchFields"][number], "role">): boolean {
+  return sf.role === "mailing-name" || sf.role === "mailing-line" || sf.role === "mailing-zip";
+}
+
 // THE OWNER-COLUMN TEST, copied VERBATIM from the UrbanKit Studio canonical
 // owner classifier (OWNER_RE and OWNER_EXCLUDE), which applies them to
 // `${name} ${label}`. The two copies must stay byte-equal until
@@ -567,7 +576,7 @@ export function buildArcgisOwnerQuery(
       (offersPagination(endpoint) ? `&resultRecordCount=25` : "")
     );
   }
-  const fields = endpoint.searchFields.filter((sf) => sf.searchable).map(queryFieldName);
+  const fields = endpoint.searchFields.filter((sf) => sf.searchable || inMailingBlock(sf)).map(queryFieldName);
   // The flag column comes back with the owner, as the atlas asks, so whoever
   // reads the rows can drop a flagged one as well.
   if (owner.confidential?.kind === "exclude" && !fields.includes(owner.confidential.field)) {
