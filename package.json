@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",
-    "@urbankitstudio/atlas": "^0.9.45",
+    "@urbankitstudio/atlas": "^0.9.46",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -6,34 +6,55 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
-## 0.6.0 (2026-12-29)
+## 0.6.0 (2026-12-30)
 
-The server now says how old a county's data is. `find_county`, `get_parcel_endpoint` and `build_owner_query` return a new
-line for every endpoint. For Smith County, Tennessee, it says:
+The server now tells you how old a county's data is. `find_county` and `get_parcel_endpoint` return a line about it for
+every endpoint, and `build_owner_query` returns it with every query it builds. For Smith County, Tennessee, it says:
 
 ```
 Data age: When we looked on December 26, 2026, this data had last been edited on September 30, 2024. That's more than 18 months ago, so treat this data as outdated. Check with the county before you rely on an owner or an address.
 ```
 
-Please show that line beside the owners and addresses you read from the endpoint, because a property may have been sold
-after the data was last edited. For counties that give no date, the line says that we don't know how old the data is.
+Please show that line next to the owners and addresses you read from the endpoint, because a property may have been sold
+since then. If a county gives no date, the line says that we don't know how old its data is.
 
-This version needs `@urbankitstudio/atlas` 0.9.44 or a later 0.9 release. The server used 0.9.42 before, and these things
-have changed since that release:
+How to update:
 
-- You can look up parcels in 1199 counties with 0.9.44, 215 more than before.
-- The records of thirteen counties that were already covered have changed. In El Paso, Texas and Erie, New York, for
-  example, the column we gave you for the property address held the owner's mailing address. The other eleven are Santa
-  Clara CA, Franklin KY, Howard and St. Mary's MD, Wayne MI, Northampton NC, Coos OR, Washington TN, Dallas TX, Chittenden
-  VT and Pulaski VA. If you saved rows from any of the thirteen, delete them after you have updated and load them again.
-- Candler and Cook in Georgia, Newton in Missouri and Crawford in Pennsylvania have a column for owners who shouldn't be
-  shown. Their owner queries leave those rows out.
-- `find_county` returns two matches for "Kane County", because the atlas now has the one in Utah as well as the one in
-  Illinois. Add the state to get only one of them.
+- If you start the server with `npx -y @urbankitstudio/mcp-atlas`, restart your client, and npm will fetch 0.6.0. An
+  older npm may keep using the copy it already has. To be sure, write the package name in your settings as
+  `@urbankitstudio/mcp-atlas@latest`.
+- If you installed the package with `npm install`, or your settings name an older version, change it to 0.6.0.
 
-If you start the server with `npx -y @urbankitstudio/mcp-atlas`, restart your client to get the new version. If you
-installed the package yourself, update it to 0.6.0. If your client's settings name an older version, change the number
-there.
+This version needs `@urbankitstudio/atlas` 0.9.46 or a later 0.9 release. Version 0.5.2 of the server accepted 0.9.42 and
+anything newer in 0.9, so you may have some of the changes below already, depending on when you installed it.
+
+**If you saved data or a query**
+
+- **Chicago's building violations**: the old filter stops at January 1, 2027, so it returns no violation dated after that.
+  Ask `get_city_datasets` for the query again.
+- **Overton, Tennessee**: the server doesn't offer an owner query for this county anymore. The data is from 2018, so it
+  can't show who has asked the assessor since 2023 to be listed without a name. If you saved owners from Overton, check
+  them with the county before you show them.
+- **Echols, Georgia**: our record named the wrong column for the owner's mailing address. It's in `ADDRESS2`, or in
+  `ADDRESS1` where `ADDRESS2` is empty. If you saved mailing addresses from Echols, load them again.
+- **Thirteen counties that were in the package before** now use another layer or filter. If you saved rows from one of
+  them, delete those rows after the update and load the county again.
+  - El Paso, Texas and Erie, New York: the column we listed as the property address held the owner's mailing address.
+  - Dallas, Texas and Chittenden, Vermont: the layer also covers parcels outside the county, and our record didn't say so.
+    The new filter leaves them out.
+  - Santa Clara CA, Franklin KY, Wayne MI, Northampton NC, Coos OR, Washington TN and Pulaski VA: the new layer has newer
+    data.
+  - Howard and St. Mary's MD: the new layer has the shape of each parcel, where the old one only had a point.
+
+**What else is new**
+
+- **More counties**: you can look up parcels in 1263 counties, 279 more than with atlas 0.9.42. The data of some new
+  counties is more than 18 months old, and the new line says so.
+- **Marked owners**: eight of the new counties have a column that marks owners who shouldn't be shown. They are Atkinson,
+  Candler, Clay, Cook, Irwin and Turner in Georgia, Newton in Missouri and Crawford in Pennsylvania. The queries from
+  `build_owner_query` leave those rows out.
+- **Same name in two states**: some new counties have a name that we already had in another state, such as Kane, Clinton
+  and Houston. `find_county` then returns every match, so add the state to get only one.
 
 The tools, their names and their arguments are the same as in 0.5.2.
 
