@@ -130,6 +130,7 @@ What each Coverage label promises:
 | `location queries only` | No endpoint answers attribute searches; parcels are reached by geometry, which also returns owner fields |
 | `APN only (owner column not searchable)` | An owner column exists but the county marks it unsearchable by name; a parcel-id or location query returns it |
 | `APN only (confidential flag incomplete)` | An owner column exists, but the layer's confidential-owner flag is malformed, so no owner query is offered |
+| `APN only (restricted column)` | The county restricts or doesn't publish a column that marks owners who must not be shown, so no owner query is offered |
 | `APN only` | No endpoint documents an owner column |
 
 ---
@@ -262,6 +263,8 @@ nothing, hangs, or serves confidential owners:
 - a reviewed record says the county publishes no usable owner name;
 - the layer serves no attribute search at all (query it by location instead);
 - the owner column is not searchable by name (use a parcel-id or location query);
+- the county restricts or doesn't publish a column that marks owners who must
+  not be shown;
 - the layer carries a confidential-owner flag that is present but incomplete
   (no column, no values, or a value that is not ASCII letters and digits
   only), so no exclusion can be built.

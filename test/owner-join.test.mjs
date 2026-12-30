@@ -56,6 +56,7 @@ import {
   wireEndpoint,
   roleEndpoint,
   ROLE_COUNTY_NAME,
+  ROLE_REFUSED_COUNTY_NAME,
 } from "./owner-join-fixture.mjs";
 
 const PIN_ONLY_NOTE =
@@ -777,11 +778,11 @@ const FALLBACK_LINE =
   'Field role: address1 (Owner Mailing Line 1 (c/o or street)) is the mailing-fallback: a second owner-mailing line. Read it only when the endpoint\'s primary mailing column is blank or a placeholder such as "N/A", never when that column is masked or withheld, and only when its value is a mailing line (a whole house number then a word, a P O Box or Drawer with its number, or a rural route box) with no owner-entity, share, c/o or attention word and no word that says it is withheld (such as CONFIDENTIAL). A redaction marker in it withholds the whole row';
 
 const PIMA_LINES = [
-  "Field role: MAIL1 (Mailing Name) is the mailing-name: the first line of the owner's mailing block (this column, the mailing-line columns and the mailing-zip column). It nearly always holds a name, so never show it as an address. Never show, store or pass on a row if the owner column or any column of the block wasn't returned, or if one of them or the site address holds a notice such as CONFIDENTIAL, REDACTED or PRIVATE OWNER, even when the notice is split over two lines (NOT, then DISCLOSED). The same goes for a row where one of these columns says only PRIVATE, SEALED or UNLISTED, even if the word is repeated or stands next to OWNER, NAME, ET AL, ET UX or ET VIR. Give a mailing address only if the owner column says the same as this column, the next line holds only a street with its house number or only a PO BOX with its number, and the line after that holds only a city and a state that fits the ZIP, with nothing below it. The mailing address is then those two lines and the ZIP. On any other row that you may show, give the owner column as it is and say that the county's record doesn't show the mailing address clearly, because a name can look like a street or a city there",
-  "Field role: MAIL2 (Mailing Address Line 2) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but on some rows names, a care-of line or a unit stand among them. The mailing-name column's rule says when you can give these lines as an address and which notices mean you can't show the row",
-  "Field role: MAIL3 (Mailing Address Line 3) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but on some rows names, a care-of line or a unit stand among them. The mailing-name column's rule says when you can give these lines as an address and which notices mean you can't show the row",
-  "Field role: MAIL4 (Mailing Address Line 4) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but on some rows names, a care-of line or a unit stand among them. The mailing-name column's rule says when you can give these lines as an address and which notices mean you can't show the row",
-  "Field role: MAIL5 (Mailing Address Line 5) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but on some rows names, a care-of line or a unit stand among them. The mailing-name column's rule says when you can give these lines as an address and which notices mean you can't show the row",
+  "Field role: MAIL1 (Mailing Name) is the mailing-name: the first line of the owner's mailing block (this column, the mailing-line columns and the mailing-zip column). It nearly always holds a name, so never show it as an address. Never show, store or pass on a row if the owner column, the site address or any column of the block wasn't returned, or if any of these columns holds a notice such as CONFIDENTIAL, REDACTED or PRIVATE OWNER, even if it is split over two lines (NOT, then DISCLOSED). The same goes for PRIVATE, SEALED or UNLISTED in any of these columns, unless the word is clearly part of a business or street name, such as SEALED JOINT ROOFING LLC or PRIVATE DRIVE. Give a mailing address only if the owner column isn't blank and says the same as this column, the next line holds only a street with its house number or only a PO BOX with its number, and the line after that holds only a city and a state that both fit the ZIP, with nothing below it. The mailing address is then those two lines and the ZIP. On any other row that you may show, give the owner column as it is, leave out the mailing lines and say that you can't be sure which of them are the address",
+  "Field role: MAIL2 (Mailing Address Line 2) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but some rows also have names, a care-of line or a unit there. Never show a row where one of these lines holds a notice such as CONFIDENTIAL. The mailing-name column's rule says when you can give these lines as an address and which other notices mean you can't show the row",
+  "Field role: MAIL3 (Mailing Address Line 3) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but some rows also have names, a care-of line or a unit there. Never show a row where one of these lines holds a notice such as CONFIDENTIAL. The mailing-name column's rule says when you can give these lines as an address and which other notices mean you can't show the row",
+  "Field role: MAIL4 (Mailing Address Line 4) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but some rows also have names, a care-of line or a unit there. Never show a row where one of these lines holds a notice such as CONFIDENTIAL. The mailing-name column's rule says when you can give these lines as an address and which other notices mean you can't show the row",
+  "Field role: MAIL5 (Mailing Address Line 5) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but some rows also have names, a care-of line or a unit there. Never show a row where one of these lines holds a notice such as CONFIDENTIAL. The mailing-name column's rule says when you can give these lines as an address and which other notices mean you can't show the row",
   "Field role: ZIP (Mailing ZIP) is the mailing-zip: the ZIP of the owner-mailing block. Show it only with the street and city of the same row. A redaction marker in it withholds the whole row",
 ];
 
@@ -821,9 +822,35 @@ test("owner query: none is offered where the county restricts a column that can 
     assert.equal(buildArcgisOwnerQuery(ep, p, "SMITH"), "", field);
     assert.deepEqual(parcelEndpointSamples(ep, p), { atlas: null, owner: null }, field);
     assert.equal(ownerCoverageLabel({ ...county, endpoints: [ep] }), "APN only (restricted column)", field);
-    assert.ok(ownerRefusal(p, "X", ep).startsWith("OWNER SEARCH REFUSED for X: the county restricts a column"), field);
+    assert.ok(ownerRefusal(p, "X", ep).startsWith("OWNER SEARCH REFUSED for X: the county restricts or doesn't publish a column"), field);
+    assert.deepEqual(ownerAnswerRoleLines(p, ep), [], `${field}: the refusal says not to read owner fields, so nothing says how`);
     assert.ok(ownerLine(p).startsWith("Owner field: NOT AVAILABLE"), field);
     assert.equal(ownerSearchPolicy(county, plainEndpoint()).kind, ownerSearchPolicy({}, plainEndpoint()).kind, "CONTROL: a layer without roles is unchanged");
+  }
+});
+
+test("owner query: the restriction comes before the refusals that point to another read of the owner", () => {
+  const ep = roleEndpoint();
+  const county = { capabilityOverrides: { owner_mailing_address: { status: "restricted", basis: { type: "county_policy", note: "n" } } } };
+  const shapes = {
+    owner_unsearchable: { ...ep, searchFields: ep.searchFields.map((sf) => (sf.name === "lastname" ? { ...sf, searchable: false } : sf)) },
+    attribute_search_unsupported: { ...ep, attributeSearch: "unsupported" },
+    confidential_flag_incomplete: { ...ep, confidentialFlag: { field: "CONF", values: [] } },
+  };
+  for (const [kind, e] of Object.entries(shapes)) {
+    assert.equal(ownerSearchPolicy({}, e).kind, kind, "CONTROL: nothing is restricted");
+    const p = ownerSearchPolicy(county, e);
+    assert.equal(p.kind, "role_column_restricted", kind);
+    assert.ok(!/location|either returns/.test(ownerRefusal(p, "X", e)), `${kind}: no other way to read the owner is offered`);
+  }
+  const noOwner = { ...ep, searchFields: ep.searchFields.filter((sf) => sf.name !== "lastname") };
+  assert.equal(ownerSearchPolicy(county, noOwner).kind, "no_owner_column", "CONTROL: without an owner column there is nothing to refuse");
+});
+
+test("field roles: every role's own line says when the row must not be shown", () => {
+  for (const role of ["mailing-fallback", "situs-directional", "mailing-name", "mailing-line", "mailing-zip"]) {
+    const [line] = fieldRoleLines({ searchFields: [{ name: "C", label: "C", type: "string", role }] });
+    assert.match(line, /withholds the whole row|Never show/, role);
   }
 });
 
@@ -848,6 +875,14 @@ test("owner answers: the role lines go with every query and refusal on the layer
   const p = ownerSearchPolicy({}, joined);
   assert.ok(p.join && p.roleColumns.length === 2, "CONTROL: a joined layer with role columns");
   assert.deepEqual(ownerAnswerRoleLines(p, joined), []);
+});
+
+test("stdio server: a refused owner search on a layer with role columns ends with their lines", async () => {
+  await withServer(async (call) => {
+    const text = await call("build_owner_query", { state: "DE", county: ROLE_REFUSED_COUNTY_NAME, owner_name: "SMITH" });
+    assert.ok(text.includes("OWNER SEARCH NOT OFFERED"), text);
+    assert.deepEqual(text.trimEnd().split("\n").slice(-2), [DIRECTIONAL_LINE, FALLBACK_LINE], text);
+  });
 });
 
 test("samples: the atlas's own sample gives way to the owner query on a layer with role columns", () => {

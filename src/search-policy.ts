@@ -13,28 +13,32 @@
  *      name cannot be served. New Jersey's statewide layer publishes OWNER_NAME
  *      blank on 3.4M rows; only the reviewed record can say so, and it outranks
  *      anything the field list implies.
- *   2. attribute_search_unsupported: the registry marks the layer
+ *   2. role_column_restricted: the layer has an owner column, but the county
+ *      restricts or doesn't publish a column that can hold a notice about the row,
+ *      so an agent couldn't check it. This comes before the refusals that point to
+ *      another way to read the owner.
+ *   3. attribute_search_unsupported: the registry marks the layer
  *      `attributeSearch: "unsupported"`. It cannot answer a `where` on any
  *      column. In atlas 0.6.9 all 67 such endpoints are Florida's FDOR
  *      statewide layer. Owner and address values still come back from
  *      location queries, so the reason says that instead of "no owner".
- *   3. owner_unsearchable: an owner-name column exists but the county marks
+ *   4. owner_unsearchable: an owner-name column exists but the county marks
  *      every such column `searchable: false`. A query on it hangs or errors
  *      (Orleans Parish OWNERNME1, where a column scan takes ~44 s). The owner
  *      is still returned by a parcel-id or location query.
- *   4. confidential_flag_incomplete: a searchable owner column exists, but the
+ *   5. confidential_flag_incomplete: a searchable owner column exists, but the
  *      layer's `confidentialFlag` is present and malformed, so no exclusion can
  *      be built. A malformed flag is never read as "no flag": that would hand
  *      out the confidential owners the flag exists to keep out.
- *   5. offered: the first owner-name column that is searchable (the column
+ *   6. offered: the first owner-name column that is searchable (the column
  *      test is the UKS classifier's; see OWNER_RE below).
- *   6. the owner table: the layer documents no owner column, but the endpoint
+ *   7. the owner table: the layer documents no owner column, but the endpoint
  *      carries a usable `ownerJoin` (atlas 0.9.0; ./owner-join.ts decides
  *      "usable"). The same column test runs on the table's fields: offered
  *      with `join` set, so the query goes to the table, or owner_unsearchable
  *      when the table marks every owner column unsearchable. A join that may
  *      not be used is ignored, and the record is its plain layer.
- *   7. no_owner_column: neither the layer nor a usable table documents one.
+ *   8. no_owner_column: neither the layer nor a usable table documents one.
  *
  * Separately from the branch, `scopeWhere` is returned whenever the registry
  * carries one. A shared statewide or regional layer holds every county's rows
@@ -372,9 +376,9 @@ const FIELD_ROLE_USE: Readonly<Record<SearchFieldRole, string>> = {
   "situs-directional":
     "the directional of the site address, kept in its own column apart from the house-number and street-name columns. Compose the site address as house number, directional, street name, using the value only when it is a direction (N, S, E, W, NE, NW, SE, SW or spelled out). A redaction marker in it withholds the whole row",
   "mailing-name":
-    "the first line of the owner's mailing block (this column, the mailing-line columns and the mailing-zip column). It nearly always holds a name, so never show it as an address. Never show, store or pass on a row if the owner column or any column of the block wasn't returned, or if one of them or the site address holds a notice such as CONFIDENTIAL, REDACTED or PRIVATE OWNER, even when the notice is split over two lines (NOT, then DISCLOSED). The same goes for a row where one of these columns says only PRIVATE, SEALED or UNLISTED, even if the word is repeated or stands next to OWNER, NAME, ET AL, ET UX or ET VIR. Give a mailing address only if the owner column says the same as this column, the next line holds only a street with its house number or only a PO BOX with its number, and the line after that holds only a city and a state that fits the ZIP, with nothing below it. The mailing address is then those two lines and the ZIP. On any other row that you may show, give the owner column as it is and say that the county's record doesn't show the mailing address clearly, because a name can look like a street or a city there",
+    "the first line of the owner's mailing block (this column, the mailing-line columns and the mailing-zip column). It nearly always holds a name, so never show it as an address. Never show, store or pass on a row if the owner column, the site address or any column of the block wasn't returned, or if any of these columns holds a notice such as CONFIDENTIAL, REDACTED or PRIVATE OWNER, even if it is split over two lines (NOT, then DISCLOSED). The same goes for PRIVATE, SEALED or UNLISTED in any of these columns, unless the word is clearly part of a business or street name, such as SEALED JOINT ROOFING LLC or PRIVATE DRIVE. Give a mailing address only if the owner column isn't blank and says the same as this column, the next line holds only a street with its house number or only a PO BOX with its number, and the line after that holds only a city and a state that both fit the ZIP, with nothing below it. The mailing address is then those two lines and the ZIP. On any other row that you may show, give the owner column as it is, leave out the mailing lines and say that you can't be sure which of them are the address",
   "mailing-line":
-    "one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but on some rows names, a care-of line or a unit stand among them. The mailing-name column's rule says when you can give these lines as an address and which notices mean you can't show the row",
+    "one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but some rows also have names, a care-of line or a unit there. Never show a row where one of these lines holds a notice such as CONFIDENTIAL. The mailing-name column's rule says when you can give these lines as an address and which other notices mean you can't show the row",
   "mailing-zip":
     "the ZIP of the owner-mailing block. Show it only with the street and city of the same row. A redaction marker in it withholds the whole row",
 };
@@ -411,13 +415,15 @@ function restrictsRoleColumn(county: CountyPolicyFields, endpoint: Pick<Endpoint
 /**
  * The role lines that go with build_owner_query's answer: beside a query, and beside
  * a refusal that points to another way to read the rows. None when the query goes to
- * an owner table, which has no such column, or when the layer has no owner column.
+ * an owner table, which has no such column, when the layer has no owner column, or
+ * when the refusal says not to read owner fields at all.
  */
 export function ownerAnswerRoleLines(
   owner: Pick<OwnerSearchPolicy, "kind" | "join">,
   endpoint: Pick<EndpointRecord, "searchFields">,
 ): string[] {
-  return owner.join || owner.kind === "no_owner_column" ? [] : fieldRoleLines(endpoint);
+  const nothingToRead = owner.kind === "no_owner_column" || owner.kind === "role_column_restricted";
+  return owner.join || nothingToRead ? [] : fieldRoleLines(endpoint);
 }
 
 // THE OWNER-COLUMN TEST, copied VERBATIM from the UrbanKit Studio canonical
@@ -440,7 +446,7 @@ function isOwnerNameColumn(sf: { name: string; label: string }): boolean {
 export const ATTRIBUTE_SEARCH_UNSUPPORTED_REASON =
   "this layer does not serve attribute searches; owner and address fields are answered only by location queries";
 export const ROLE_COLUMN_RESTRICTED_REASON =
-  "the county restricts a column that can say an owner must not be shown, so the rows can't be checked";
+  "the county restricts or doesn't publish a column that marks owners who must not be shown, so the rows can't be checked";
 export const OWNER_UNSEARCHABLE_REASON =
   "the owner column exists but the county marks it unsearchable";
 
@@ -468,16 +474,16 @@ export function ownerSearchPolicy(
         "this county publishes no usable owner name on its public endpoint",
     );
   }
+  const named = endpoint.searchFields.filter(isOwnerNameColumn);
+  if (named.length > 0 && restrictsRoleColumn(county, endpoint)) {
+    return refuse("role_column_restricted", ROLE_COLUMN_RESTRICTED_REASON);
+  }
   if (endpoint.attributeSearch === "unsupported") {
     return refuse("attribute_search_unsupported", ATTRIBUTE_SEARCH_UNSUPPORTED_REASON);
   }
-  const named = endpoint.searchFields.filter(isOwnerNameColumn);
   const usable = named.find((sf) => sf.searchable !== false);
   if (usable && confidential?.kind === "incomplete") {
     return refuse("confidential_flag_incomplete", incompleteFlagReason(confidential));
-  }
-  if (usable && restrictsRoleColumn(county, endpoint)) {
-    return refuse("role_column_restricted", ROLE_COLUMN_RESTRICTED_REASON);
   }
   // The column to SEND: the atlas's queryFieldName, which is `name` on every
   // record today and the qualified `wireName` once a record carries one.
@@ -719,7 +725,7 @@ export function ownerRefusal(
       refusal = `OWNER SEARCH REFUSED for ${place}: ${owner.reason}.\nNo owner query is offered on this layer until its flag record is fixed.`;
       break;
     case "role_column_restricted":
-      refusal = `OWNER SEARCH REFUSED for ${place}: ${owner.reason}.\nNo owner query is offered on this layer. Search by parcel number or address instead, and do not read owner fields here.`;
+      refusal = `OWNER SEARCH REFUSED for ${place}: ${owner.reason}.\nSearch by parcel number or address instead, and do not read owner fields here.`;
       break;
     default:
       refusal = "Note: this layer publishes no owner or taxpayer column - PIN-only lookup. Try searching by parcel number instead.";

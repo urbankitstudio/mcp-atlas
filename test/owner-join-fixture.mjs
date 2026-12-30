@@ -91,6 +91,8 @@ export const WIRE_COUNTY_NAME = "Wire Fixture";
 export const WIRE_LAYER_URL = "https://gis.example.gov/server/rest/services/Joined/MapServer/7";
 
 export const ROLE_COUNTY_NAME = "Role Fixture";
+/** The same layer without attribute search, so build_owner_query refuses it. */
+export const ROLE_REFUSED_COUNTY_NAME = "Refused Role Fixture";
 export const ROLE_LAYER_URL = "https://gis.example.gov/server/rest/services/Roles/FeatureServer/0";
 
 /**
