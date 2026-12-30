@@ -6,7 +6,7 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
-## 0.6.1 (unreleased)
+## 0.6.1 (2026-12-30)
 
 Please update if your agent searches by owner. In 23 counties, the atlas marks columns where the county may write a
 notice such as `CONFIDENTIAL`, and a row with such a notice must not be shown. `build_owner_query` now asks for all of
