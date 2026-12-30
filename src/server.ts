@@ -619,6 +619,9 @@ server.registerTool(
           // On an owner table: what the rows are and how to read them. The
           // caller fetches the URL, so the reading rules travel with it.
           ...ownerTableNotes(owner, ep).map((note) => `  - ${note}`),
+          // The rows hold the layer's role columns, so the rules that say when to
+          // hide a row go with the URL. An owner table has none of them.
+          ...(owner.join ? [] : fieldRoleLines(ep).map((line) => `  - ${line}`)),
           ...(owner.confidential?.kind === "exclude"
             ? [
                 `  - ${excludedOwnersNote(owner.confidential)}`,

@@ -9,11 +9,16 @@ the earlier repository to draw from.
 ## 0.6.1 (unreleased)
 
 You can now search by owner name in Pima County, Arizona. `build_owner_query` said the county had no owner column,
-because the column is called `ADDRESSEE` and we took it for an address. No other county's owner search changes.
+because the column is called `ADDRESSEE` and we took it for an address. No other county gains or loses its owner search.
 
-Pima writes the owner's mailing address over several columns. `find_county` and `get_parcel_endpoint` now say how to read
-them, so a name isn't shown as an address. The owner query asks for all of those columns, because a notice such as
-`CONFIDENTIAL` in any of them means the row must not be shown. This needs atlas 0.9.47, which marks the columns.
+Pima writes the owner's mailing address over six columns. `find_county` and `get_parcel_endpoint` now say how to read
+them, so a name isn't shown as an address. This needs atlas 0.9.47, which marks the columns.
+
+A notice such as `CONFIDENTIAL` in certain columns means the row must not be shown. The atlas marks such columns in 23
+counties. For all of them, `build_owner_query` now asks for every marked column and says when to leave a row out. Before
+this version it didn't mention these columns, and in 13 of the 22 counties besides Pima it didn't ask for all of them.
+`get_parcel_endpoint` shows only our own sample owner query there, because the rows of the atlas's sample can lack those
+columns. If your agent uses owner searches, please update.
 
 ## 0.6.0 (2026-12-30)
 

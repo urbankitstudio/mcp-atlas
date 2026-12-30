@@ -129,6 +129,7 @@ test("synthetic: an owner ADDRESS column is never offered as the owner name", ()
   const p = ownerSearchPolicy({}, {
     searchFields: [
       { name: "OWNER_ADDR", label: "Owner Address", searchable: true },
+      { name: "OWNER_ADDRESS", label: "Owner Address", searchable: true },
       { name: "OWNERCITY", label: "Owner City", searchable: true },
     ],
   });

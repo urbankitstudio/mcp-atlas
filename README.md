@@ -163,10 +163,12 @@ for one county. For a named owner, use
 that flags confidential owners it prints the `Confidential flag:` exclusion
 to AND into any query of your own, and prints its own sample owner query in
 place of the atlas's, so the one sample shown carries this server's clauses.
-Some records give a column a role (since atlas 0.9.7). Dooly County, GA has both
-kinds: a second owner-mailing line and the site address's directional. For a
-record like that it prints one `Field role:` line per such column after
-the searchable fields, saying how to read it.
+Some records give a column a role (since atlas 0.9.7). Dooly County, GA has a
+second owner-mailing line and the site address's directional. Pima County, AZ
+writes the owner's mailing address over six columns (since atlas 0.9.47). For
+records like these it prints one `Field role:` line per such column, saying how
+to read it and when the row must not be shown. `build_owner_query` asks for
+those columns and prints the same lines beside the query.
 Where the owners sit in a joined table, the owner field line names the table
 and the sample owner query goes to it.
 
