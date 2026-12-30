@@ -363,6 +363,12 @@ const FIELD_ROLE_USE: Readonly<Record<SearchFieldRole, string>> = {
     "a second owner-mailing line. Read it only when the endpoint's primary mailing column is blank or a placeholder such as \"N/A\", never when that column is masked or withheld, and only when its value is a mailing line (a whole house number then a word, a P O Box or Drawer with its number, or a rural route box) with no owner-entity, share, c/o or attention word and no word that says it is withheld (such as CONFIDENTIAL). A redaction marker in it withholds the whole row",
   "situs-directional":
     "the directional of the site address, kept in its own column apart from the house-number and street-name columns. Compose the site address as house number, directional, street name, using the value only when it is a direction (N, S, E, W, NE, NW, SE, SW or spelled out). A redaction marker in it withholds the whole row",
+  "mailing-name":
+    "the first line of an owner-mailing block that runs over several columns. It nearly always holds a name, so never show it as an address. To find the street, read the mailing-line columns from the top. Leave out the lines that the owner column repeats, because it holds all the name lines joined with a space, and a name can look like a street. If the line after them is a unit, keep the line above it, because the owner column ends with the street on such a row. Then take the last street or PO box above the city and state, with the unit beside it. The row has no usable mailing address if the owner column isn't the first lines joined together, if you find no street or PO box, or if another line follows the city. A redaction marker (such as CONFIDENTIAL) in any of these columns withholds the whole row, and so does a name line that says only PRIVATE, SEALED or UNLISTED",
+  "mailing-line":
+    "one line of the owner-mailing block, in the order the columns are listed. From the top they hold further names or a care-of line on some rows, then the street or PO box, then a unit on some rows, then the city and state. The mailing-name column's rule says how to find the street. A redaction marker in it withholds the whole row",
+  "mailing-zip":
+    "the ZIP of the owner-mailing block. Show it only with the street and city of the same row. A redaction marker in it withholds the whole row",
 };
 
 /**
@@ -386,9 +392,10 @@ export function fieldRoleLines(endpoint: Pick<EndpointRecord, "searchFields">): 
 // import it and delete these lines.
 // Testing the label as well as the name is what makes Mahoning's
 // "OWNNAME1 / Owner Name 1" an owner column. The exclude keeps owner ADDRESS
-// and locale columns (OWNER_ADDR, OWNERCITY) from being offered as a name.
+// and locale columns (OWNER_ADDR, OWNERCITY) from being offered as a name. It
+// lets ADDRESSEE through, which is Pima County's owner column.
 const OWNER_RE = /owner|taxpayer|tax.?name|grantor|\bown\b|ownnme|ownernme/i;
-const OWNER_EXCLUDE = /addr|address|\bcity\b|\bstate\b|\bzip\b/i;
+const OWNER_EXCLUDE = /addr(?!essee)|\bcity\b|\bstate\b|\bzip\b/i;
 
 function isOwnerNameColumn(sf: { name: string; label: string }): boolean {
   const hay = `${sf.name} ${sf.label}`;

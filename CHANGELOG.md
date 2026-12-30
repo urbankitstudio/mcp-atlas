@@ -6,6 +6,14 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.6.1 (unreleased)
+
+You can now search by owner name in Pima County, Arizona. `build_owner_query` said the county had no owner column,
+because the column is called `ADDRESSEE` and we took it for an address. No other county's owner search changes.
+
+Pima writes the owner's mailing address over several columns. `find_county` and `get_parcel_endpoint` now say how to read
+them, so a name isn't shown as an address. This needs atlas 0.9.47, which marks those columns.
+
 ## 0.6.0 (2026-12-30)
 
 The server now tells you how old a county's data is. `find_county` and `get_parcel_endpoint` return a line about it for

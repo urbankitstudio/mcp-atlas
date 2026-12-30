@@ -773,11 +773,34 @@ const DIRECTIONAL_LINE =
 const FALLBACK_LINE =
   'Field role: address1 (Owner Mailing Line 1 (c/o or street)) is the mailing-fallback: a second owner-mailing line. Read it only when the endpoint\'s primary mailing column is blank or a placeholder such as "N/A", never when that column is masked or withheld, and only when its value is a mailing line (a whole house number then a word, a P O Box or Drawer with its number, or a rural route box) with no owner-entity, share, c/o or attention word and no word that says it is withheld (such as CONFIDENTIAL). A redaction marker in it withholds the whole row';
 
+const PIMA_LINES = [
+  "Field role: MAIL1 (Mailing Name) is the mailing-name: the first line of an owner-mailing block that runs over several columns. It nearly always holds a name, so never show it as an address. To find the street, read the mailing-line columns from the top. Leave out the lines that the owner column repeats, because it holds all the name lines joined with a space, and a name can look like a street. If the line after them is a unit, keep the line above it, because the owner column ends with the street on such a row. Then take the last street or PO box above the city and state, with the unit beside it. The row has no usable mailing address if the owner column isn't the first lines joined together, if you find no street or PO box, or if another line follows the city. A redaction marker (such as CONFIDENTIAL) in any of these columns withholds the whole row, and so does a name line that says only PRIVATE, SEALED or UNLISTED",
+  "Field role: MAIL2 (Mailing Address Line 2) is the mailing-line: one line of the owner-mailing block, in the order the columns are listed. From the top they hold further names or a care-of line on some rows, then the street or PO box, then a unit on some rows, then the city and state. The mailing-name column's rule says how to find the street. A redaction marker in it withholds the whole row",
+  "Field role: MAIL3 (Mailing Address Line 3) is the mailing-line: one line of the owner-mailing block, in the order the columns are listed. From the top they hold further names or a care-of line on some rows, then the street or PO box, then a unit on some rows, then the city and state. The mailing-name column's rule says how to find the street. A redaction marker in it withholds the whole row",
+  "Field role: MAIL4 (Mailing Address Line 4) is the mailing-line: one line of the owner-mailing block, in the order the columns are listed. From the top they hold further names or a care-of line on some rows, then the street or PO box, then a unit on some rows, then the city and state. The mailing-name column's rule says how to find the street. A redaction marker in it withholds the whole row",
+  "Field role: MAIL5 (Mailing Address Line 5) is the mailing-line: one line of the owner-mailing block, in the order the columns are listed. From the top they hold further names or a care-of line on some rows, then the street or PO box, then a unit on some rows, then the city and state. The mailing-name column's rule says how to find the street. A redaction marker in it withholds the whole row",
+  "Field role: ZIP (Mailing ZIP) is the mailing-zip: the ZIP of the owner-mailing block. Show it only with the street and city of the same row. A redaction marker in it withholds the whole row",
+];
+
 test("field roles: a record with both roles gets one line per role field, in field order; one with none gets none", () => {
   assert.deepEqual(fieldRoleLines(roleEndpoint()), [DIRECTIONAL_LINE, FALLBACK_LINE]);
   assert.deepEqual(fieldRoleLines(plainEndpoint()), []);
   assert.deepEqual(fieldRoleLines(joinedEndpoint()), []);
   assert.deepEqual(fieldRoleLines(wireEndpoint()), []);
+});
+
+test("field roles: Pima's mailing block says which column is a name and how to find the street", () => {
+  const pima = [...atlas.byStateSlug.values()].flatMap((f) => f.counties).find((c) => c.id === "az-pima");
+  assert.deepEqual(fieldRoleLines(pima.endpoints[0]), PIMA_LINES);
+});
+
+test("owner search: Pima is searched by ADDRESSEE, and a plain address column is still no owner", () => {
+  const pima = [...atlas.byStateSlug.values()].flatMap((f) => f.counties).find((c) => c.id === "az-pima");
+  const policy = ownerSearchPolicy(pima, pima.endpoints[0]);
+  assert.equal(policy.kind, "offered");
+  assert.equal(policy.field, "ADDRESSEE");
+  const address = plainEndpoint({ searchFields: [{ name: "OWNER_ADDR", label: "Owner Address", searchable: true }] });
+  assert.notEqual(ownerSearchPolicy(pima, address).kind, "offered");
 });
 
 test("field roles: a role this server has no wording for prints nothing, never a guess", () => {
@@ -827,7 +850,7 @@ test("stdio server: a record with no role field prints no role line in either ou
   });
 });
 
-test("the installed atlas declares twenty-seven role fields in twenty-two counties, and every output carries exactly those", async () => {
+test("the installed atlas declares thirty-three role fields in twenty-three counties, and every output carries exactly those", async () => {
   const declared = [];
   for (const file of atlas.byStateSlug.values()) {
     for (const c of file.counties) {
@@ -838,6 +861,12 @@ test("the installed atlas declares twenty-seven role fields in twenty-two counti
   }
   assert.deepEqual(declared.sort(), [
     "ak-kodiak-island:PACS_Data_Street_Direction:situs-directional",
+    "az-pima:MAIL1:mailing-name",
+    "az-pima:MAIL2:mailing-line",
+    "az-pima:MAIL3:mailing-line",
+    "az-pima:MAIL4:mailing-line",
+    "az-pima:MAIL5:mailing-line",
+    "az-pima:ZIP:mailing-zip",
     "ga-atkinson:ADDRESS1:mailing-fallback",
     "ga-ben-hill:STDIRECT:situs-directional",
     "ga-clay:address1:mailing-fallback",
@@ -891,6 +920,7 @@ test("the installed atlas declares twenty-seven role fields in twenty-two counti
       roleLines[tool],
       [
         `ak-kodiak-island|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "PACS_Data_Street_Direction (Street Direction)")}`,
+        ...PIMA_LINES.map((l) => `az-pima|  ${l}`),
         `ga-dougherty|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "MailAddress1 (Owner Mailing Address, First Line)")}`,
         `ga-effingham|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "address2 (Owner Mailing Line 2)")}`,
         `ga-dooly|  ${DIRECTIONAL_LINE}`,
