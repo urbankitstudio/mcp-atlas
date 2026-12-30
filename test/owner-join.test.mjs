@@ -827,7 +827,7 @@ test("stdio server: a record with no role field prints no role line in either ou
   });
 });
 
-test("the installed atlas declares nineteen role fields in eighteen counties, and every output carries exactly those", async () => {
+test("the installed atlas declares twenty-seven role fields in twenty-two counties, and every output carries exactly those", async () => {
   const declared = [];
   for (const file of atlas.byStateSlug.values()) {
     for (const c of file.counties) {
@@ -838,13 +838,21 @@ test("the installed atlas declares nineteen role fields in eighteen counties, an
   }
   assert.deepEqual(declared.sort(), [
     "ak-kodiak-island:PACS_Data_Street_Direction:situs-directional",
+    "ga-atkinson:ADDRESS1:mailing-fallback",
     "ga-ben-hill:STDIRECT:situs-directional",
+    "ga-clay:address1:mailing-fallback",
+    "ga-clay:stdirect:situs-directional",
     "ga-cook:stdirect:situs-directional",
     "ga-dooly:address1:mailing-fallback",
     "ga-dooly:stdirect:situs-directional",
     "ga-dougherty:MailAddress1:mailing-fallback",
+    "ga-echols:ADDRESS1:mailing-fallback",
     "ga-echols:STDIRECT:situs-directional",
     "ga-effingham:address2:mailing-fallback",
+    "ga-irwin:ADDRESS1:mailing-fallback",
+    "ga-irwin:STDIRECT:situs-directional",
+    "ga-turner:address1:mailing-fallback",
+    "ga-turner:stdirect:situs-directional",
     "ia-johnson:PreDirection:situs-directional",
     "md-anne-arundel:ASST_STREET_DIR:situs-directional",
     "mn-meeker:DIRECTION:situs-directional",
@@ -889,7 +897,15 @@ test("the installed atlas declares nineteen role fields in eighteen counties, an
         `ga-dooly|  ${FALLBACK_LINE}`,
         `ga-ben-hill|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "STDIRECT (Street Direction)")}`,
         `ga-echols|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "STDIRECT (Street Direction)")}`,
+        `ga-echols|  ${FALLBACK_LINE.replace("address1 (", "ADDRESS1 (")}`,
         `ga-cook|  ${DIRECTIONAL_LINE}`,
+        `ga-atkinson|  ${FALLBACK_LINE.replace("address1 (", "ADDRESS1 (")}`,
+        `ga-clay|  ${DIRECTIONAL_LINE}`,
+        `ga-clay|  ${FALLBACK_LINE}`,
+        `ga-irwin|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "STDIRECT (Street Direction)")}`,
+        `ga-irwin|  ${FALLBACK_LINE.replace("address1 (", "ADDRESS1 (")}`,
+        `ga-turner|  ${DIRECTIONAL_LINE}`,
+        `ga-turner|  ${FALLBACK_LINE}`,
         `ia-johnson|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "PreDirection (Street Direction)")}`,
         `md-anne-arundel|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "ASST_STREET_DIR (Street Direction)")}`,
         `mn-meeker|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "DIRECTION (Street Direction)")}`,
@@ -939,7 +955,7 @@ test("partial coverage: Providence RI prints the structured line in find_county 
 
 test("partial coverage: the line is built from the field, so every partial record in the installed atlas prints its own", async () => {
   const partial = partialRecords();
-  assert.deepEqual(partial.map((c) => c.id).sort(), ["md-anne-arundel", "me-cumberland", "me-kennebec", "me-york", "mi-midland", "nh-hillsborough", "ri-kent", "ri-providence", "ri-washington", "sd-minnehaha", "tx-dallas", "va-westmoreland", "wy-laramie"]);
+  assert.deepEqual(partial.map((c) => c.id).sort(), ["md-anne-arundel", "me-cumberland", "me-kennebec", "me-york", "mi-midland", "nh-hillsborough", "ri-kent", "ri-providence", "ri-washington", "sd-minnehaha", "tx-dallas", "va-prince-edward", "va-westmoreland", "wy-laramie"]);
   await withServer(async (call) => {
     for (const c of partial) {
       const p = c.partialCoverage;

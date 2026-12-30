@@ -91,6 +91,19 @@ test("a reviewed restricted owner is labelled withheld, not unpublished (Hamilto
   assert.equal(ownerCoverageLabel(pending), "APN only (owner name withheld)");
 });
 
+test("three Tennessee counties whose copy is older than the state's opt-out get no owner query (atlas 0.9.45)", () => {
+  for (const id of ["tn-cumberland", "tn-hickman", "tn-overton"]) {
+    const c = county("tennessee", id);
+    const p = ownerSearchPolicy(c, c.endpoints[0]);
+    assert.equal(p.kind, "reviewed_unservable", id);
+    assert.equal(p.field, null, id);
+    assert.match(p.reason, /Tennessee homeowners can ask the assessor/, id);
+    assert.equal(buildArcgisOwnerQuery(c.endpoints[0], p, "SMITH"), "", id);
+    assert.equal(ownerCoverageLabel(c), "APN only (owner name withheld)", id);
+    assert.ok(!c.endpoints[0].searchFields.some((f) => /own|mail/i.test(f.name)), `${id}: the record names no owner or mailing column`);
+  }
+});
+
 test("a plain county (Kane IL) gets an unscoped owner query", () => {
   const kane = county("illinois", "il-kane");
   const p = ownerSearchPolicy(kane, kane.endpoints[0]);
@@ -345,6 +358,15 @@ test("every flagged endpoint in the installed atlas gets the exclusion in its ow
     "ga-candler":
       "(UPPER(lastname) LIKE UPPER('%SMITH%')) AND UPPER(CAST(no_release AS VARCHAR(255))) NOT LIKE '%1%' AND no_release IN (0)",
     "ga-cook":
+      "(UPPER(lastname) LIKE UPPER('%SMITH%')) AND UPPER(CAST(no_release AS VARCHAR(255))) NOT LIKE '%1%' AND no_release IN (0)",
+    // atlas 0.9.45. The marked rows hold 1 or -1, and every other row 0.
+    "ga-atkinson":
+      "(UPPER(LASTNAME) LIKE UPPER('%SMITH%')) AND UPPER(CAST(NO_RELEASE AS VARCHAR(255))) NOT LIKE '%1%' AND NO_RELEASE IN (0)",
+    "ga-clay":
+      "(UPPER(lastname) LIKE UPPER('%SMITH%')) AND UPPER(CAST(no_release AS VARCHAR(255))) NOT LIKE '%1%' AND no_release IN (0)",
+    "ga-irwin":
+      "(UPPER(LASTNAME) LIKE UPPER('%SMITH%')) AND UPPER(CAST(NO_RELEASE AS VARCHAR(255))) NOT LIKE '%1%' AND NO_RELEASE IN (0)",
+    "ga-turner":
       "(UPPER(lastname) LIKE UPPER('%SMITH%')) AND UPPER(CAST(no_release AS VARCHAR(255))) NOT LIKE '%1%' AND no_release IN (0)",
     "mo-newton":
       "(UPPER(name) LIKE UPPER('%SMITH%')) AND UPPER(CAST(noweb AS VARCHAR(255))) NOT LIKE '%1%' AND noweb IN (0)",

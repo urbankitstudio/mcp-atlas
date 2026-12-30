@@ -4,11 +4,11 @@
 
 [![mcp-atlas MCP server](https://glama.ai/mcp/servers/urbankitstudio/mcp-atlas/badges/card.svg)](https://glama.ai/mcp/servers/urbankitstudio/mcp-atlas)
 
-Find the parcel ArcGIS REST endpoints of 1300 counties across 51 US states (50 states plus DC), 1299 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP).
+Find the parcel ArcGIS REST endpoints of 1362 counties across 51 US states (50 states plus DC), 1363 endpoints total, for owner, APN and address lookup via the Model Context Protocol (MCP).
 
 An [MCP](https://modelcontextprotocol.io) server that gives AI assistants direct access to UrbanKit Studio's atlas of manually verified county parcel GIS services. Ask Claude or Cursor to find the ArcGIS REST endpoint for any covered county, get the exact owner-search query URL, and look up parcel data — without needing to know anything about ArcGIS REST API conventions.
 
-**Coverage:** 1300 counties across 51 US states (50 states plus DC), 1299 endpoints, 1299 of them live (atlas 0.9.44). 1199 of the counties have an endpoint; for the other 101 the atlas records why not (see "A county we cannot serve" below).
+**Coverage:** 1362 counties across 51 US states (50 states plus DC), 1363 endpoints, 1363 of them live (atlas 0.9.45). 1263 of the counties have an endpoint; for the other 99 the atlas records why not (see "A county we cannot serve" below).
 
 ---
 
