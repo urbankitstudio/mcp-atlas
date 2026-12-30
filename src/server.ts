@@ -43,6 +43,7 @@ import {
   confidentialLine,
   excludedOwnersNote,
   fieldRoleLines,
+  ownerAnswerRoleLines,
   parcelEndpointSamples,
   ownerRefusal,
   ownerLine,
@@ -490,7 +491,8 @@ server.registerTool(
       lines.push("");
       lines.push(`  ${ownerLine(owner)}`);
       // parcelEndpointSamples withholds the atlas's sample on any flagged
-      // layer; the sample owner query carries the exclusion.
+      // layer and on an owner layer with role columns; the sample owner query
+      // carries the exclusion and asks for those columns.
       if (samples.atlas) {
         lines.push("");
         lines.push("  Sample query (from atlas):");
@@ -591,7 +593,7 @@ server.registerTool(
         // rows forever, or one that hangs. The caller can then choose a
         // different county or query instead of concluding the owner is absent.
         const place = `${countyRecord.county}, ${countyRecord.stateName}`;
-        results.push(`Endpoint: ${ep.url}\n${ownerRefusal(owner, place)}`);
+        results.push(`Endpoint: ${ep.url}\n${ownerRefusal(owner, place, ep)}`);
         continue;
       }
 
@@ -621,7 +623,7 @@ server.registerTool(
           ...ownerTableNotes(owner, ep).map((note) => `  - ${note}`),
           // The rows hold the layer's role columns, so the rules that say when to
           // hide a row go with the URL. An owner table has none of them.
-          ...(owner.join ? [] : fieldRoleLines(ep).map((line) => `  - ${line}`)),
+          ...ownerAnswerRoleLines(owner, ep).map((line) => `  - ${line}`),
           ...(owner.confidential?.kind === "exclude"
             ? [
                 `  - ${excludedOwnersNote(owner.confidential)}`,

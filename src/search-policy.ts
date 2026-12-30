@@ -79,6 +79,7 @@ export type OwnerSearchKind =
   | "attribute_search_unsupported"
   | "owner_unsearchable"
   | "confidential_flag_incomplete"
+  | "role_column_restricted"
   | "no_owner_column";
 
 export interface OwnerSearchPolicy {
@@ -105,7 +106,7 @@ export interface OwnerSearchPolicy {
    * The layer's columns with a role, by the name to send. The owner query asks for
    * all of them, also the ones that can't be searched, because a redaction marker
    * in any of them withholds the row and an agent can only check what it gets.
-   * A column the county doesn't let us serve is left out.
+   * Where the county restricts one of them, no owner query is offered.
    */
   roleColumns: string[];
 }
@@ -371,9 +372,9 @@ const FIELD_ROLE_USE: Readonly<Record<SearchFieldRole, string>> = {
   "situs-directional":
     "the directional of the site address, kept in its own column apart from the house-number and street-name columns. Compose the site address as house number, directional, street name, using the value only when it is a direction (N, S, E, W, NE, NW, SE, SW or spelled out). A redaction marker in it withholds the whole row",
   "mailing-name":
-    "the first line of an owner-mailing block that runs over several columns. It nearly always holds a name, so never show it as an address. Check first whether you may use the row at all. Never show, store or pass on a row that has a redaction marker (such as CONFIDENTIAL) in the owner column or in any of these columns, also when the marker runs over two lines (NOT, then DISCLOSED). The same goes for a row whose owner column or name line says only PRIVATE, SEALED or UNLISTED. If the owner column isn't the first lines joined together, check every line for those three words. To find the street, read the mailing-line columns from the top. Leave out the lines that the owner column repeats, because it holds all the name lines joined with a space, and a name can look like a street. If the line after them is a unit, keep the line above it, because the owner column ends with the street on such a row. Then take the last street or PO box above the city and state, with the unit beside it. A line that names a trust or a company is not a street, and a line that ends in MD, PA, DE or CO can be a name when the ZIP is in another state. The row has no usable mailing address if the owner column isn't the first lines joined together, if you find no street or PO box, if you can't tell whether a line is a unit, or if another line follows the city",
+    "the first line of the owner's mailing block (this column, the mailing-line columns and the mailing-zip column). It nearly always holds a name, so never show it as an address. Never show, store or pass on a row if the owner column or any column of the block wasn't returned, or if one of them or the site address holds a notice such as CONFIDENTIAL, REDACTED or PRIVATE OWNER, even when the notice is split over two lines (NOT, then DISCLOSED). The same goes for a row where one of these columns says only PRIVATE, SEALED or UNLISTED, even if the word is repeated or stands next to OWNER, NAME, ET AL, ET UX or ET VIR. Give a mailing address only if the owner column says the same as this column, the next line holds only a street with its house number or only a PO BOX with its number, and the line after that holds only a city and a state that fits the ZIP, with nothing below it. The mailing address is then those two lines and the ZIP. On any other row that you may show, give the owner column as it is and say that the county's record doesn't show the mailing address clearly, because a name can look like a street or a city there",
   "mailing-line":
-    "one line of the owner-mailing block, in the order the columns are listed. From the top they hold further names or a care-of line on some rows, then the street or PO box, then a unit on some rows, then the city and state. The mailing-name column's rule says how to find the street. A redaction marker in it withholds the whole row",
+    "one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but on some rows names, a care-of line or a unit stand among them. The mailing-name column's rule says when you can give these lines as an address and which notices mean you can't show the row",
   "mailing-zip":
     "the ZIP of the owner-mailing block. Show it only with the street and city of the same row. A redaction marker in it withholds the whole row",
 };
@@ -392,12 +393,31 @@ export function fieldRoleLines(endpoint: Pick<EndpointRecord, "searchFields">): 
   return lines;
 }
 
-/** The columns {@link OwnerSearchPolicy.roleColumns} holds. */
-function servedRoleColumns(county: CountyPolicyFields, endpoint: Pick<EndpointRecord, "searchFields">): string[] {
-  return endpoint.searchFields
-    .filter((sf) => sf.role && Object.hasOwn(FIELD_ROLE_USE, sf.role))
-    .filter((sf) => !isReviewedUnservable(county, sf.role === "situs-directional" ? "situs_address" : "owner_mailing_address"))
-    .map(queryFieldName);
+/** The searchFields whose role this server knows, in field order. */
+function roleFields(endpoint: Pick<EndpointRecord, "searchFields">): EndpointRecord["searchFields"] {
+  return endpoint.searchFields.filter((sf) => sf.role && Object.hasOwn(FIELD_ROLE_USE, sf.role));
+}
+
+/**
+ * Does the county restrict a column that can hold a notice about the row? Then an
+ * agent couldn't be given that column to check, so it gets no owner query either.
+ */
+function restrictsRoleColumn(county: CountyPolicyFields, endpoint: Pick<EndpointRecord, "searchFields">): boolean {
+  return roleFields(endpoint).some((sf) =>
+    isReviewedUnservable(county, sf.role === "situs-directional" ? "situs_address" : "owner_mailing_address"),
+  );
+}
+
+/**
+ * The role lines that go with build_owner_query's answer: beside a query, and beside
+ * a refusal that points to another way to read the rows. None when the query goes to
+ * an owner table, which has no such column, or when the layer has no owner column.
+ */
+export function ownerAnswerRoleLines(
+  owner: Pick<OwnerSearchPolicy, "kind" | "join">,
+  endpoint: Pick<EndpointRecord, "searchFields">,
+): string[] {
+  return owner.join || owner.kind === "no_owner_column" ? [] : fieldRoleLines(endpoint);
 }
 
 // THE OWNER-COLUMN TEST, copied VERBATIM from the UrbanKit Studio canonical
@@ -419,6 +439,8 @@ function isOwnerNameColumn(sf: { name: string; label: string }): boolean {
 
 export const ATTRIBUTE_SEARCH_UNSUPPORTED_REASON =
   "this layer does not serve attribute searches; owner and address fields are answered only by location queries";
+export const ROLE_COLUMN_RESTRICTED_REASON =
+  "the county restricts a column that can say an owner must not be shown, so the rows can't be checked";
 export const OWNER_UNSEARCHABLE_REASON =
   "the owner column exists but the county marks it unsearchable";
 
@@ -428,7 +450,7 @@ export function ownerSearchPolicy(
 ): OwnerSearchPolicy {
   const scopeWhere = endpoint.scopeWhere?.trim() || null;
   const confidential = confidentialExclusion(endpoint.confidentialFlag);
-  const roleColumns = servedRoleColumns(county, endpoint);
+  const roleColumns = roleFields(endpoint).map(queryFieldName);
   const refuse = (kind: OwnerSearchKind, reason: string | null, join: OwnerJoin | null = null): OwnerSearchPolicy => ({
     kind,
     field: null,
@@ -453,6 +475,9 @@ export function ownerSearchPolicy(
   const usable = named.find((sf) => sf.searchable !== false);
   if (usable && confidential?.kind === "incomplete") {
     return refuse("confidential_flag_incomplete", incompleteFlagReason(confidential));
+  }
+  if (usable && restrictsRoleColumn(county, endpoint)) {
+    return refuse("role_column_restricted", ROLE_COLUMN_RESTRICTED_REASON);
   }
   // The column to SEND: the atlas's queryFieldName, which is `name` on every
   // record today and the qualified `wireName` once a record carries one.
@@ -528,6 +553,9 @@ export function ownerWhereClause(
  *   "APN only (confidential flag incomplete)"
  *                          an owner column exists but the layer's confidential flag
  *                          is malformed, so no owner query is offered.
+ *   "APN only (restricted column)"
+ *                          an owner column exists, but the county restricts a column
+ *                          that can say an owner must not be shown.
  *   "APN only"             no endpoint documents an owner column.
  */
 export function ownerCoverageLabel(
@@ -545,6 +573,7 @@ export function ownerCoverageLabel(
   }
   if (kinds.includes("owner_unsearchable")) return "APN only (owner column not searchable)";
   if (kinds.includes("confidential_flag_incomplete")) return "APN only (confidential flag incomplete)";
+  if (kinds.includes("role_column_restricted")) return "APN only (restricted column)";
   return "APN only";
 }
 
@@ -646,9 +675,14 @@ export function ownerLine(owner: OwnerSearchPolicy): string {
  * id or address) also carries the Confidential flag line. On a flagged layer
  * the advice itself changes too: a well-formed flag adds the rule that read
  * must follow, and an incomplete one replaces the read with "do not read
- * owner fields on this layer".
+ * owner fields on this layer". The role lines come last, because such a read can
+ * return a row that one of those columns withholds.
  */
-export function ownerRefusal(owner: OwnerSearchPolicy, place: string): string {
+export function ownerRefusal(
+  owner: OwnerSearchPolicy,
+  place: string,
+  endpoint: Pick<EndpointRecord, "searchFields">,
+): string {
   let refusal: string;
   const c = owner.confidential;
   switch (owner.kind) {
@@ -684,11 +718,14 @@ export function ownerRefusal(owner: OwnerSearchPolicy, place: string): string {
     case "confidential_flag_incomplete":
       refusal = `OWNER SEARCH REFUSED for ${place}: ${owner.reason}.\nNo owner query is offered on this layer until its flag record is fixed.`;
       break;
+    case "role_column_restricted":
+      refusal = `OWNER SEARCH REFUSED for ${place}: ${owner.reason}.\nNo owner query is offered on this layer. Search by parcel number or address instead, and do not read owner fields here.`;
+      break;
     default:
       refusal = "Note: this layer publishes no owner or taxpayer column - PIN-only lookup. Try searching by parcel number instead.";
   }
   const confidential = confidentialLine(owner);
-  return confidential ? `${refusal}\n${confidential}` : refusal;
+  return [refusal, ...(confidential ? [confidential] : []), ...ownerAnswerRoleLines(owner, endpoint)].join("\n");
 }
 
 /**
@@ -696,9 +733,10 @@ export function ownerRefusal(owner: OwnerSearchPolicy, place: string): string {
  * atlas's own sample is withheld, well formed flag or not, so the one sample
  * shown is built with this server's clauses (UPPER, the non-ASCII clauses and
  * the safe values), which are stricter than the atlas's. The sample owner query
- * is built with the exclusion, and only where an owner query is offered. Where
- * it stands in for the atlas's on a layer with role columns too, because the
- * atlas's sample can return an owner without the columns that withhold the row.
+ * is built with the exclusion, and only where an owner query is offered. The
+ * atlas's sample is also withheld on a layer that has an owner column and role
+ * columns, offered or not, because it can return an owner without the columns
+ * that withhold the row.
  */
 export function parcelEndpointSamples(
   endpoint: Pick<EndpointRecord, "url" | "searchFields" | "supportsPagination" | "sampleQuery">,
@@ -706,7 +744,7 @@ export function parcelEndpointSamples(
 ): { atlas: string | null; owner: string | null } {
   return {
     atlas:
-      endpoint.sampleQuery && owner.confidential === null && !(owner.field && owner.roleColumns.length > 0)
+      endpoint.sampleQuery && owner.confidential === null && (owner.roleColumns.length === 0 || owner.kind === "no_owner_column")
         ? endpoint.sampleQuery
         : null,
     owner: owner.field ? buildArcgisOwnerQuery(endpoint, owner, "SMITH") : null,

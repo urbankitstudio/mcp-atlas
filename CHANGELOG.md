@@ -8,17 +8,18 @@ the earlier repository to draw from.
 
 ## 0.6.1 (unreleased)
 
-You can now search by owner name in Pima County, Arizona. `build_owner_query` said the county had no owner column,
-because the column is called `ADDRESSEE` and we took it for an address. No other county gains or loses its owner search.
+Please update if your agent searches by owner. In 23 counties, the atlas marks columns where the county may write a
+notice such as `CONFIDENTIAL`, and a row with such a notice must not be shown. `build_owner_query` now asks for all of
+those columns and prints this rule beside the query. Before, it didn't mention the rule, and in 13 of these counties its
+query left out at least one of the columns.
 
-Pima writes the owner's mailing address over six columns. `find_county` and `get_parcel_endpoint` now say how to read
-them, so a name isn't shown as an address. This needs atlas 0.9.47, which marks the columns.
+You can also search by owner name in Pima County, Arizona now. `build_owner_query` used to say that the county had no
+owner column, because the column is called `ADDRESSEE` and we took it for an address. Pima writes the owner's mailing
+address in six columns, which the atlas has marked since 0.9.47. The server tells your agent how to read them, so that a
+name isn't shown as an address. No other county gains or loses its owner search.
 
-A notice such as `CONFIDENTIAL` in certain columns means the row must not be shown. The atlas marks such columns in 23
-counties. For all of them, `build_owner_query` now asks for every marked column and says when to leave a row out. Before
-this version it didn't mention these columns, and in 13 of the 22 counties besides Pima it didn't ask for all of them.
-`get_parcel_endpoint` shows only our own sample owner query there, because the rows of the atlas's sample can lack those
-columns. If your agent uses owner searches, please update.
+In all 23 counties, `get_parcel_endpoint` now shows only the sample query that we build. The one in the atlas can leave
+some of the marked columns out, so this tool no longer shows it in the 14 counties where it still did.
 
 ## 0.6.0 (2026-12-30)
 

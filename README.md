@@ -140,7 +140,7 @@ Resolves a reference you cannot state exactly. Fuzzy-matches a partial or
 misspelled name, a "County State" phrase, or a 5-digit FIPS code against every
 covered county, and names each county it matched so an ambiguous reference
 comes back as a list to choose from. Each match carries that county's record:
-endpoint URLs, searchable field names, owner field, sample query, license. A
+endpoint URLs, searchable field names, owner field, license. A
 record that gives a column a role prints a `Field role:` line for it (see
 `get_parcel_endpoint`).
 
@@ -163,12 +163,16 @@ for one county. For a named owner, use
 that flags confidential owners it prints the `Confidential flag:` exclusion
 to AND into any query of your own, and prints its own sample owner query in
 place of the atlas's, so the one sample shown carries this server's clauses.
-Some records give a column a role (since atlas 0.9.7). Dooly County, GA has a
-second owner-mailing line and the site address's directional. Pima County, AZ
-writes the owner's mailing address over six columns (since atlas 0.9.47). For
-records like these it prints one `Field role:` line per such column, saying how
-to read it and when the row must not be shown. `build_owner_query` asks for
-those columns and prints the same lines beside the query.
+Since atlas 0.9.7, a column can have a role. This tool then prints a
+`Field role:` line that tells your agent how to read the column and when it must
+not show the row. In Dooly County, GA, for example, one line says when to use a
+second column for the owner's mailing address, and another says how to add the
+direction (such as N or SW) to the site address. In Pima County, AZ, the lines
+say how to read the six columns that hold the owner's mailing address, which
+have had roles since atlas 0.9.47. In every county that has a column with a
+role, you see only our own sample owner query, because the sample in the atlas
+can leave such columns out. `build_owner_query` asks for every column with a
+role and prints the same lines beside the query.
 Where the owners sit in a joined table, the owner field line names the table
 and the sample owner query goes to it.
 
