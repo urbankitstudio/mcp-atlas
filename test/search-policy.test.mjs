@@ -129,6 +129,7 @@ test("synthetic: an owner ADDRESS column is never offered as the owner name", ()
   const p = ownerSearchPolicy({}, {
     searchFields: [
       { name: "OWNER_ADDR", label: "Owner Address", searchable: true },
+      { name: "OWNER_ADDRESS", label: "Owner Address", searchable: true },
       { name: "OWNERCITY", label: "Owner City", searchable: true },
     ],
   });
@@ -739,7 +740,7 @@ for (const [label, base, advice, unflaggedAdvice, goodFlagLine] of REFUSING_ENDP
   ]) {
     test(`build_owner_query refusal (${label}, ${state}): the advice agrees with the flag, and the flag line follows`, () => {
       const ep = flag ? { ...base, confidentialFlag: flag } : base;
-      const lines = ownerRefusal(ownerSearchPolicy({}, ep), "Somewhere, Texas").split("\n");
+      const lines = ownerRefusal(ownerSearchPolicy({}, ep), "Somewhere, Texas", ep).split("\n");
       const key = flag === undefined ? "none" : flag === FLAG_GOOD ? "good" : "bad";
       assert.equal(lines[1], advice[key]);
       if (flagLine) {
@@ -758,9 +759,9 @@ for (const [label, base, advice, unflaggedAdvice, goodFlagLine] of REFUSING_ENDP
 test("build_owner_query refusal (no owner column) carries the flag line after its one-line note", () => {
   const base = { searchFields: [{ name: "PIN", label: "Parcel", searchable: true }] };
   const note = "Note: this layer publishes no owner or taxpayer column - PIN-only lookup. Try searching by parcel number instead.";
-  assert.equal(ownerRefusal(ownerSearchPolicy({}, base), "X"), note);
-  assert.equal(ownerRefusal(ownerSearchPolicy({}, { ...base, confidentialFlag: FLAG_GOOD }), "X"), `${note}\n${GOOD_FLAG_LINE}`);
-  assert.equal(ownerRefusal(ownerSearchPolicy({}, { ...base, confidentialFlag: FLAG_BAD }), "X"), `${note}\n${BAD_FLAG_LINE}`);
+  assert.equal(ownerRefusal(ownerSearchPolicy({}, base), "X", base), note);
+  assert.equal(ownerRefusal(ownerSearchPolicy({}, { ...base, confidentialFlag: FLAG_GOOD }), "X", base), `${note}\n${GOOD_FLAG_LINE}`);
+  assert.equal(ownerRefusal(ownerSearchPolicy({}, { ...base, confidentialFlag: FLAG_BAD }), "X", base), `${note}\n${BAD_FLAG_LINE}`);
 });
 
 test("the Owner line find_county and get_parcel_endpoint print agrees with the flag on both refusing kinds", () => {
@@ -791,7 +792,7 @@ test("a reviewed not-published refusal carries the confidential line too", () =>
     capabilityOverrides: { owner_name: { status: "not_published", basis: { type: "county_policy", note: "withheld" } } },
   };
   const ep = { searchFields: OWNER_FIELDS, confidentialFlag: { field: "CONF", values: [], safeValues: ["-"] } };
-  const text = ownerRefusal(ownerSearchPolicy(reviewed, ep), "Somewhere, Texas");
+  const text = ownerRefusal(ownerSearchPolicy(reviewed, ep), "Somewhere, Texas", ep);
   assert.match(text, /^OWNER NAME NOT AVAILABLE for Somewhere, Texas: withheld\n/);
   assert.match(text, /\nConfidential flag: present but incomplete \(the flag lists no values\)/);
 });

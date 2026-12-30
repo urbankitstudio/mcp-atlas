@@ -33,6 +33,7 @@ import {
   ownerRefusal,
   ownerLine,
   fieldRoleLines,
+  ownerAnswerRoleLines,
   OWNER_UNSEARCHABLE_REASON,
 } from "../dist/search-policy.js";
 import {
@@ -55,6 +56,7 @@ import {
   wireEndpoint,
   roleEndpoint,
   ROLE_COUNTY_NAME,
+  ROLE_REFUSED_COUNTY_NAME,
 } from "./owner-join-fixture.mjs";
 
 const PIN_ONLY_NOTE =
@@ -79,6 +81,7 @@ test("a joined record is offered an owner query on its table, never the PIN-only
     scopeWhere: null,
     confidential: null,
     join: ep.ownerJoin,
+    roleColumns: [],
   });
   assert.equal(ownerCoverageLabel({ endpoints: [ep] }), "owner+APN");
   assert.notEqual(buildArcgisOwnerQuery(ep, p, "SMITH"), "", "build_owner_query gets a URL");
@@ -89,7 +92,7 @@ test("a joined record is offered an owner query on its table, never the PIN-only
   const q = ownerSearchPolicy({}, plain);
   assert.equal(q.kind, "no_owner_column");
   assert.equal(q.join, null);
-  assert.equal(ownerRefusal(q, "Somewhere, Delaware"), PIN_ONLY_NOTE);
+  assert.equal(ownerRefusal(q, "Somewhere, Delaware", plain), PIN_ONLY_NOTE);
   assert.equal(ownerCoverageLabel({ endpoints: [plain] }), "APN only");
 });
 
@@ -124,7 +127,7 @@ test("a table whose owner columns are all unsearchable is refused with the table
   assert.equal(buildArcgisOwnerQuery(ep, p, "SMITH"), "");
   assert.deepEqual(ownerTableNotes(p, ep), []);
   assert.equal(
-    ownerRefusal(p, "Somewhere, Delaware"),
+    ownerRefusal(p, "Somewhere, Delaware", ep),
     `OWNER COLUMN NOT SEARCHABLE BY NAME for Somewhere, Delaware: ${OWNER_UNSEARCHABLE_REASON}\n` +
       `The owner column is in the county's owner table (${TABLE_URL}), not on the parcel layer, so a parcel-id or location query on the layer returns no owner. No owner query is offered here.`,
   );
@@ -478,8 +481,8 @@ for (const [label, county, overrides] of COMPANIONS) {
     assert.deepEqual(p, q, "the policy of the same record without its ownerJoin");
     assert.equal(buildArcgisOwnerQuery(ep, p, "SMITH"), "", "no query, so the table is never asked");
     assert.deepEqual(ownerTableNotes(p, ep), []);
-    const text = [ownerLine(p), ownerRefusal(p, "Somewhere, Delaware")].join("\n");
-    assert.equal(text, [ownerLine(q), ownerRefusal(q, "Somewhere, Delaware")].join("\n"));
+    const text = [ownerLine(p), ownerRefusal(p, "Somewhere, Delaware", ep)].join("\n");
+    assert.equal(text, [ownerLine(q), ownerRefusal(q, "Somewhere, Delaware", plain)].join("\n"));
     assert.ok(!text.includes(TABLE_URL), "the table is not named");
     assert.equal(ownerCoverageLabel({ ...county, endpoints: [ep] }), ownerCoverageLabel({ ...county, endpoints: [plain] }));
   });
@@ -561,7 +564,7 @@ test("a join-less record's policy, request and texts are byte-identical to 0.3.1
     ],
   };
   const p = ownerSearchPolicy({}, ep);
-  assert.deepEqual(p, { kind: "offered", field: "OWNER_NAME", reason: null, scopeWhere: null, confidential: null, join: null });
+  assert.deepEqual(p, { kind: "offered", field: "OWNER_NAME", reason: null, scopeWhere: null, confidential: null, join: null, roleColumns: [] });
   assert.equal(
     buildArcgisOwnerQuery(ep, p, "SMITH"),
     "https://gis.example.gov/arcgis/rest/services/P/MapServer/0/query?where=UPPER(OWNER_NAME)%20LIKE%20UPPER('%25SMITH%25')&outFields=PARCEL_ID,OWNER_NAME,MAIL_ADDR&returnGeometry=false&f=json&resultRecordCount=25",
@@ -570,7 +573,7 @@ test("a join-less record's policy, request and texts are byte-identical to 0.3.1
   assert.deepEqual(ownerTableNotes(p, ep), []);
 });
 
-test("every join-less endpoint of the installed atlas keeps the 0.3.12 request shape, and every joined one is asked at its table", () => {
+test("every join-less endpoint of the installed atlas keeps the 0.3.12 request shape with its role columns added, and every joined one is asked at its table", () => {
   let plain = 0;
   let offered = 0;
   for (const stateFile of atlas.byStateSlug.values()) {
@@ -594,7 +597,8 @@ test("every join-less endpoint of the installed atlas keeps the 0.3.12 request s
         // The 0.3.12 request, re-derived here and never read back from the builder.
         // Since atlas 0.9.23 a field may declare a wireName (Montgomery OH answers only to
         // qualified names), and the request names that field by its wire name.
-        const fields = ep.searchFields.filter((sf) => sf.searchable).map((sf) => sf.wireName ?? sf.name);
+        // Since 0.6.1 every column with a role comes back, also those that cannot be searched: a notice in one hides the row.
+        const fields = ep.searchFields.filter((sf) => sf.searchable || sf.role).map((sf) => sf.wireName ?? sf.name);
         if (p.confidential?.kind === "exclude" && !fields.includes(p.confidential.field)) fields.push(p.confidential.field);
         const where = encodeURIComponent(ownerWhereClause(p.field, p.scopeWhere, "SMITH", p.confidential));
         const expected =
@@ -773,11 +777,127 @@ const DIRECTIONAL_LINE =
 const FALLBACK_LINE =
   'Field role: address1 (Owner Mailing Line 1 (c/o or street)) is the mailing-fallback: a second owner-mailing line. Read it only when the endpoint\'s primary mailing column is blank or a placeholder such as "N/A", never when that column is masked or withheld, and only when its value is a mailing line (a whole house number then a word, a P O Box or Drawer with its number, or a rural route box) with no owner-entity, share, c/o or attention word and no word that says it is withheld (such as CONFIDENTIAL). A redaction marker in it withholds the whole row';
 
+const PIMA_LINES = [
+  "Field role: MAIL1 (Mailing Name) is the mailing-name: the first line of the owner's mailing block (this column, the mailing-line columns and the mailing-zip column). It nearly always holds a name, so never show it as an address. Never show, store or pass on a row if the owner column, the site address or any column of the block wasn't returned, or if any of these columns holds a notice such as CONFIDENTIAL, REDACTED or PRIVATE OWNER, even if it is split over two lines (NOT, then DISCLOSED). The same goes for PRIVATE, SEALED or UNLISTED in any of these columns, unless the word is clearly part of a business or street name, such as SEALED JOINT ROOFING LLC or PRIVATE DRIVE. Give a mailing address only if the owner column isn't blank and says the same as this column, the next line holds only a street with its house number or only a PO BOX with its number, and the line after that holds only a city and a state that both fit the ZIP, with nothing below it. The mailing address is then those two lines and the ZIP. On any other row that you may show, give the owner column as it is, leave out the mailing lines and say that you can't be sure which of them are the address",
+  "Field role: MAIL2 (Mailing Address Line 2) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but some rows also have names, a care-of line or a unit there. Never show a row where one of these lines holds a notice such as CONFIDENTIAL. The mailing-name column's rule says when you can give these lines as an address and which other notices mean you can't show the row",
+  "Field role: MAIL3 (Mailing Address Line 3) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but some rows also have names, a care-of line or a unit there. Never show a row where one of these lines holds a notice such as CONFIDENTIAL. The mailing-name column's rule says when you can give these lines as an address and which other notices mean you can't show the row",
+  "Field role: MAIL4 (Mailing Address Line 4) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but some rows also have names, a care-of line or a unit there. Never show a row where one of these lines holds a notice such as CONFIDENTIAL. The mailing-name column's rule says when you can give these lines as an address and which other notices mean you can't show the row",
+  "Field role: MAIL5 (Mailing Address Line 5) is the mailing-line: one line of the owner's mailing address, in the order the columns are listed. On most rows the first of these lines is the street or PO box and the next one is the city and state, but some rows also have names, a care-of line or a unit there. Never show a row where one of these lines holds a notice such as CONFIDENTIAL. The mailing-name column's rule says when you can give these lines as an address and which other notices mean you can't show the row",
+  "Field role: ZIP (Mailing ZIP) is the mailing-zip: the ZIP of the owner-mailing block. Show it only with the street and city of the same row. A redaction marker in it withholds the whole row",
+];
+
 test("field roles: a record with both roles gets one line per role field, in field order; one with none gets none", () => {
   assert.deepEqual(fieldRoleLines(roleEndpoint()), [DIRECTIONAL_LINE, FALLBACK_LINE]);
   assert.deepEqual(fieldRoleLines(plainEndpoint()), []);
   assert.deepEqual(fieldRoleLines(joinedEndpoint()), []);
   assert.deepEqual(fieldRoleLines(wireEndpoint()), []);
+});
+
+test("field roles: Pima's mailing block says which column is a name and how to find the street", () => {
+  const pima = [...atlas.byStateSlug.values()].flatMap((f) => f.counties).find((c) => c.id === "az-pima");
+  assert.deepEqual(fieldRoleLines(pima.endpoints[0]), PIMA_LINES);
+});
+
+test("owner search: Pima is searched by ADDRESSEE, and a plain address column is still no owner", () => {
+  const pima = [...atlas.byStateSlug.values()].flatMap((f) => f.counties).find((c) => c.id === "az-pima");
+  const policy = ownerSearchPolicy(pima, pima.endpoints[0]);
+  assert.equal(policy.kind, "offered");
+  assert.equal(policy.field, "ADDRESSEE");
+  const asked = new URL(buildArcgisOwnerQuery(pima.endpoints[0], policy, "SMITH")).searchParams.get("outFields").split(",");
+  assert.deepEqual(asked, ["PARCEL", "ADDRESSEE", "SITE_ADDRESS", "MAIL1", "MAIL2", "MAIL3", "MAIL4", "MAIL5", "ZIP"], "every mailing line comes back, so a notice in any of them is seen");
+  // OWNER_ADDRESS and OWNER_ADDRESSEE_ADDR catch a lookahead that is too wide, which OWNER_ADDR alone doesn't.
+  for (const [name, label] of [["OWNER_ADDR", "Owner Address"], ["OWNER_ADDRESS", "Owner Address"], ["OWNADD1", "Owner Address Line 1"], ["OWNER_ADDRESSEE_ADDR", "Owner Addressee Address"]]) {
+    const address = plainEndpoint({ searchFields: [{ name, label, searchable: true }] });
+    assert.equal(ownerSearchPolicy({}, address).kind, "no_owner_column", name);
+  }
+});
+
+test("owner query: none is offered where the county restricts a column that can hold a notice", () => {
+  const ep = { ...roleEndpoint(), sampleQuery: "https://gis.example.gov/x/query?where=1%3D1" };
+  assert.equal(ownerSearchPolicy({}, ep).kind, "offered", "CONTROL: nothing is restricted");
+  for (const field of ["owner_mailing_address", "situs_address"]) {
+    const county = { capabilityOverrides: { [field]: { status: "restricted", basis: { type: "county_policy", note: "n" } } } };
+    const p = ownerSearchPolicy(county, ep);
+    assert.equal(p.kind, "role_column_restricted", field);
+    assert.equal(buildArcgisOwnerQuery(ep, p, "SMITH"), "", field);
+    assert.deepEqual(parcelEndpointSamples(ep, p), { atlas: null, owner: null }, field);
+    assert.equal(ownerCoverageLabel({ ...county, endpoints: [ep] }), "APN only (restricted column)", field);
+    assert.ok(ownerRefusal(p, "X", ep).startsWith("OWNER SEARCH REFUSED for X: the county restricts or doesn't publish a column"), field);
+    assert.deepEqual(ownerAnswerRoleLines(p, ep), [], `${field}: the refusal says not to read owner fields, so nothing says how`);
+    assert.ok(ownerLine(p).startsWith("Owner field: NOT AVAILABLE"), field);
+    assert.equal(ownerSearchPolicy(county, plainEndpoint()).kind, ownerSearchPolicy({}, plainEndpoint()).kind, "CONTROL: a layer without roles is unchanged");
+  }
+});
+
+test("owner query: the restriction comes before the refusals that point to another read of the owner", () => {
+  const ep = roleEndpoint();
+  const county = { capabilityOverrides: { owner_mailing_address: { status: "restricted", basis: { type: "county_policy", note: "n" } } } };
+  const shapes = {
+    owner_unsearchable: { ...ep, searchFields: ep.searchFields.map((sf) => (sf.name === "lastname" ? { ...sf, searchable: false } : sf)) },
+    attribute_search_unsupported: { ...ep, attributeSearch: "unsupported" },
+    confidential_flag_incomplete: { ...ep, confidentialFlag: { field: "CONF", values: [] } },
+  };
+  for (const [kind, e] of Object.entries(shapes)) {
+    assert.equal(ownerSearchPolicy({}, e).kind, kind, "CONTROL: nothing is restricted");
+    const p = ownerSearchPolicy(county, e);
+    assert.equal(p.kind, "role_column_restricted", kind);
+    assert.ok(!/location|either returns/.test(ownerRefusal(p, "X", e)), `${kind}: no other way to read the owner is offered`);
+  }
+  const noOwner = { ...ep, searchFields: ep.searchFields.filter((sf) => sf.name !== "lastname") };
+  assert.equal(ownerSearchPolicy(county, noOwner).kind, "no_owner_column", "CONTROL: without an owner column there is nothing to refuse");
+});
+
+test("field roles: every role's own line says when the row must not be shown", () => {
+  for (const role of ["mailing-fallback", "situs-directional", "mailing-name", "mailing-line", "mailing-zip"]) {
+    const [line] = fieldRoleLines({ searchFields: [{ name: "C", label: "C", type: "string", role }] });
+    assert.match(line, /withholds the whole row|Never show/, role);
+  }
+});
+
+test("owner answers: the role lines go with every query and refusal on the layer, and not with an owner table", () => {
+  const ep = roleEndpoint();
+  const lines = (e, county = {}) => ownerAnswerRoleLines(ownerSearchPolicy(county, e), e);
+  const both = [DIRECTIONAL_LINE, FALLBACK_LINE];
+  assert.deepEqual(lines(ep), both);
+  const unsearchable = { ...ep, searchFields: ep.searchFields.map((sf) => (sf.name === "lastname" ? { ...sf, searchable: false } : sf)) };
+  assert.equal(ownerSearchPolicy({}, unsearchable).kind, "owner_unsearchable", "CONTROL");
+  assert.deepEqual(lines(unsearchable), both);
+  const noSearch = { ...ep, attributeSearch: "unsupported" };
+  assert.deepEqual(lines(noSearch), both);
+  for (const e of [unsearchable, noSearch]) {
+    assert.deepEqual(ownerRefusal(ownerSearchPolicy({}, e), "X", e).split("\n").slice(-2), both, "the refusal ends with them");
+  }
+  const noOwner = { ...ep, searchFields: ep.searchFields.filter((sf) => sf.name !== "lastname") };
+  assert.equal(ownerSearchPolicy({}, noOwner).kind, "no_owner_column", "CONTROL");
+  assert.equal(ownerRefusal(ownerSearchPolicy({}, noOwner), "X", noOwner), PIN_ONLY_NOTE, "no owner column, so nothing to add");
+  const joined = joinedEndpoint();
+  joined.searchFields = [...joined.searchFields, ...ep.searchFields.filter((sf) => sf.role)];
+  const p = ownerSearchPolicy({}, joined);
+  assert.ok(p.join && p.roleColumns.length === 2, "CONTROL: a joined layer with role columns");
+  assert.deepEqual(ownerAnswerRoleLines(p, joined), []);
+});
+
+test("stdio server: a refused owner search on a layer with role columns ends with their lines", async () => {
+  await withServer(async (call) => {
+    const text = await call("build_owner_query", { state: "DE", county: ROLE_REFUSED_COUNTY_NAME, owner_name: "SMITH" });
+    assert.ok(text.includes("OWNER SEARCH NOT OFFERED"), text);
+    assert.deepEqual(text.trimEnd().split("\n").slice(-2), [DIRECTIONAL_LINE, FALLBACK_LINE], text);
+  });
+});
+
+test("samples: the atlas's own sample gives way to the owner query on a layer with role columns", () => {
+  const sampleQuery = "https://gis.example.gov/x/query?where=1%3D1";
+  const samples = (ep) => parcelEndpointSamples(ep, ownerSearchPolicy({}, ep));
+  const withRoles = samples({ ...roleEndpoint(), sampleQuery });
+  assert.equal(withRoles.atlas, null);
+  assert.ok(withRoles.owner.includes("address1"));
+  assert.equal(samples(plainEndpoint({ sampleQuery })).atlas, sampleQuery, "CONTROL: a layer without roles keeps it");
+  const noOwner = { ...roleEndpoint(), sampleQuery };
+  noOwner.searchFields = noOwner.searchFields.filter((sf) => sf.name !== "lastname");
+  assert.deepEqual(samples(noOwner), { atlas: sampleQuery, owner: null }, "no owner column, so the sample stays");
+  const unsearchable = { ...roleEndpoint(), sampleQuery };
+  unsearchable.searchFields = unsearchable.searchFields.map((sf) => (sf.name === "lastname" ? { ...sf, searchable: false } : sf));
+  assert.deepEqual(samples(unsearchable), { atlas: null, owner: null }, "the sample could still return the owner");
 });
 
 test("field roles: a role this server has no wording for prints nothing, never a guess", () => {
@@ -827,7 +947,7 @@ test("stdio server: a record with no role field prints no role line in either ou
   });
 });
 
-test("the installed atlas declares twenty-seven role fields in twenty-two counties, and every output carries exactly those", async () => {
+test("the installed atlas declares thirty-three role fields in twenty-three counties, and every output carries exactly those", async () => {
   const declared = [];
   for (const file of atlas.byStateSlug.values()) {
     for (const c of file.counties) {
@@ -838,6 +958,12 @@ test("the installed atlas declares twenty-seven role fields in twenty-two counti
   }
   assert.deepEqual(declared.sort(), [
     "ak-kodiak-island:PACS_Data_Street_Direction:situs-directional",
+    "az-pima:MAIL1:mailing-name",
+    "az-pima:MAIL2:mailing-line",
+    "az-pima:MAIL3:mailing-line",
+    "az-pima:MAIL4:mailing-line",
+    "az-pima:MAIL5:mailing-line",
+    "az-pima:ZIP:mailing-zip",
     "ga-atkinson:ADDRESS1:mailing-fallback",
     "ga-ben-hill:STDIRECT:situs-directional",
     "ga-clay:address1:mailing-fallback",
@@ -868,6 +994,8 @@ test("the installed atlas declares twenty-seven role fields in twenty-two counti
 
   // A server with NO preload, so the fixture counties are not in it: the whole installed atlas.
   const roleLines = { get_parcel_endpoint: [], find_county: [] };
+  const besideTheQuery = [];
+  const linesOf = (text) => text.split("\n").filter((l) => l.includes("Field role")).map((l) => l.slice(l.indexOf("Field role")));
   let counties = 0;
   await withServer(async (call) => {
     for (const file of atlas.byStateSlug.values()) {
@@ -882,15 +1010,26 @@ test("the installed atlas declares twenty-seven role fields in twenty-two counti
           assert.ok(text.includes("URL:"), `CONTROL ${c.id} ${tool}: an endpoint answer, not a refusal`);
           for (const l of text.split("\n")) if (l.includes("Field role")) roleLines[tool].push(`${c.id}|${l}`);
         }
+        // The query fetches the rows, so whoever has it needs the same lines, and every column they speak of.
+        const built = await call("build_owner_query", { state: c.state, county: c.county, owner_name: "SMITH" });
+        const rules = linesOf(outputs.get_parcel_endpoint);
+        assert.deepEqual(linesOf(built), rules, `${c.id}: build_owner_query says how to read the role columns`);
+        if (rules.length > 0) {
+          besideTheQuery.push(c.id);
+          const asked = new URL(built.split("\n").find((l) => l.startsWith("http"))).searchParams.get("outFields").split(",");
+          for (const sf of c.endpoints[0].searchFields) if (sf.role) assert.ok(asked.includes(sf.wireName ?? sf.name), `${c.id}: ${sf.name}`);
+        }
       }
     }
   }, []);
   assert.ok(counties >= 490, `counties compared: ${counties}`);
+  assert.equal(besideTheQuery.length, 23, besideTheQuery.join(" "));
   for (const tool of Object.keys(roleLines)) {
     assert.deepEqual(
       roleLines[tool],
       [
         `ak-kodiak-island|  ${DIRECTIONAL_LINE.replace("stdirect (Street Direction)", "PACS_Data_Street_Direction (Street Direction)")}`,
+        ...PIMA_LINES.map((l) => `az-pima|  ${l}`),
         `ga-dougherty|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "MailAddress1 (Owner Mailing Address, First Line)")}`,
         `ga-effingham|  ${FALLBACK_LINE.replace("address1 (Owner Mailing Line 1 (c/o or street))", "address2 (Owner Mailing Line 2)")}`,
         `ga-dooly|  ${DIRECTIONAL_LINE}`,

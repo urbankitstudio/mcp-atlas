@@ -6,6 +6,21 @@ and tarball diffs (`npm pack` + `diff`) during the 2026-07-20 repo
 reconciliation, since none of those publishes had a corresponding commit in
 the earlier repository to draw from.
 
+## 0.6.1 (2026-12-30)
+
+Please update if your agent searches by owner. In 23 counties, the atlas marks columns where the county may write a
+notice such as `CONFIDENTIAL`, and a row with such a notice must not be shown. `build_owner_query` now asks for all of
+those columns and prints this rule beside the query. Before, it didn't mention the rule, and in 13 of these counties its
+query left out at least one of the columns.
+
+You can also search by owner name in Pima County, Arizona now. `build_owner_query` used to say that the county had no
+owner column, because the column is called `ADDRESSEE` and we took it for an address. Pima writes the owner's mailing
+address in six columns, which the atlas has marked since 0.9.47. The server tells your agent how to read them, so that a
+name isn't shown as an address. No other county gains or loses its owner search.
+
+In all 23 counties, `get_parcel_endpoint` now shows only the sample query that we build. The one in the atlas can leave
+some of the marked columns out, so this tool no longer shows it in the 14 counties where it still did.
+
 ## 0.6.0 (2026-12-30)
 
 The server now tells you how old a county's data is. `find_county` and `get_parcel_endpoint` return a line about it for

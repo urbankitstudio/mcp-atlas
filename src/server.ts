@@ -43,6 +43,7 @@ import {
   confidentialLine,
   excludedOwnersNote,
   fieldRoleLines,
+  ownerAnswerRoleLines,
   parcelEndpointSamples,
   ownerRefusal,
   ownerLine,
@@ -490,7 +491,8 @@ server.registerTool(
       lines.push("");
       lines.push(`  ${ownerLine(owner)}`);
       // parcelEndpointSamples withholds the atlas's sample on any flagged
-      // layer; the sample owner query carries the exclusion.
+      // layer and on an owner layer with role columns; the sample owner query
+      // carries the exclusion and asks for those columns.
       if (samples.atlas) {
         lines.push("");
         lines.push("  Sample query (from atlas):");
@@ -529,7 +531,7 @@ server.registerTool(
   {
     title: "Build an owner-name search URL for one county",
     description:
-      "The only tool that searches for a named owner. Fills a person or company name into that county's verified owner/taxpayer field as UPPER(field) LIKE UPPER('%NAME%'), a case-insensitive partial match, and returns a URL you can fetch or open in a browser. On a shared statewide or regional layer the county's scope predicate is ANDed in front, as (scope) AND UPPER(field) LIKE …, so only that county's rows come back. Where the layer carries the county's own confidential-owner flag (Texas Tax Code §25.025), flagged rows are excluded in the query, a row with no flag recorded counts as flagged, and the flag column is returned with each row. get_parcel_endpoint returns the endpoint and a generic sample query, not a name search, so come here for the name. This server does not execute the query and returns no parcel records: fetch the returned URL yourself. An endpoint is refused, with the reason, when a reviewed record says the county publishes no owner name or that owner names are withheld, when the layer serves no attribute search (query it by location instead), when its owner column is not searchable by name (use a parcel-id or location query instead), or when the layer's confidential-owner flag is present but incomplete, so no exclusion can be built.",
+      "The only tool that searches for a named owner. Fills a person or company name into that county's verified owner/taxpayer field as UPPER(field) LIKE UPPER('%NAME%'), a case-insensitive partial match, and returns a URL you can fetch or open in a browser. On a shared statewide or regional layer the county's scope predicate is ANDed in front, as (scope) AND UPPER(field) LIKE …, so only that county's rows come back. Where the layer carries the county's own confidential-owner flag (Texas Tax Code §25.025), flagged rows are excluded in the query, a row with no flag recorded counts as flagged, and the flag column is returned with each row. get_parcel_endpoint returns the endpoint and a generic sample query, not a name search, so come here for the name. This server does not execute the query and returns no parcel records: fetch the returned URL yourself. An endpoint is refused, with the reason, when a reviewed record says the county publishes no owner name or that owner names are withheld, when the layer serves no attribute search (query it by location instead), when its owner column is not searchable by name (use a parcel-id or location query instead), when the county restricts or doesn't publish a column that marks owners who must not be shown, or when the layer's confidential-owner flag is present but incomplete, so no exclusion can be built.",
     inputSchema: toolArgs({
       state: freeText()
         .describe("Two-letter state abbreviation (e.g. 'IL') or full state name"),
@@ -591,7 +593,7 @@ server.registerTool(
         // rows forever, or one that hangs. The caller can then choose a
         // different county or query instead of concluding the owner is absent.
         const place = `${countyRecord.county}, ${countyRecord.stateName}`;
-        results.push(`Endpoint: ${ep.url}\n${ownerRefusal(owner, place)}`);
+        results.push(`Endpoint: ${ep.url}\n${ownerRefusal(owner, place, ep)}`);
         continue;
       }
 
@@ -619,6 +621,9 @@ server.registerTool(
           // On an owner table: what the rows are and how to read them. The
           // caller fetches the URL, so the reading rules travel with it.
           ...ownerTableNotes(owner, ep).map((note) => `  - ${note}`),
+          // The rows hold the layer's role columns, so the rules that say when to
+          // hide a row go with the URL. An owner table has none of them.
+          ...ownerAnswerRoleLines(owner, ep).map((line) => `  - ${line}`),
           ...(owner.confidential?.kind === "exclude"
             ? [
                 `  - ${excludedOwnersNote(owner.confidential)}`,
