@@ -1,0 +1,11 @@
+# Keeps the actions in .github/workflows/ current. Each `uses:` line is pinned
+# to a full commit SHA with a `# vX.Y.Z` comment, and Dependabot's
+# github-actions ecosystem opens a PR that bumps the SHA and rewrites the
+# comment when the action cuts a release. Security updates for npm come from
+# the repository's own Dependabot security setting, not from this file.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
