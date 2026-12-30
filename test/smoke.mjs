@@ -453,7 +453,9 @@ async function run() {
   // answer would have told an agent to request counties the atlas serves.
   let findId = 30;
   for (const [query, header] of [
-    ["Kane County", "Kane, Illinois (IL)\nFIPS: 17089\n"],
+    // Two states have a Kane County since atlas 0.9.44, and the answer gives both.
+    ["Kane County", "2 matches:\n\nKane, Illinois (IL)\nFIPS: 17089\n"],
+    ["DuPage County", "DuPage, Illinois (IL)\nFIPS: 17043\n"],
     ["Cook County IL", "Cook, Illinois (IL)\nFIPS: 17031\n"],
     ["Orleans Parish", "Orleans Parish, Louisiana (LA)\nFIPS: 22071\n"],
     ["Orleans Parish LA", "Orleans Parish, Louisiana (LA)\nFIPS: 22071\n"],

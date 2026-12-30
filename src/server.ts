@@ -28,6 +28,7 @@ import {
   countyHasEndpoint,
   coverageAnswer,
   coverageAnswerText,
+  dataAge,
   queryFieldName,
 } from "@urbankitstudio/atlas";
 import type { CountyRecord, CountyRequestRef } from "@urbankitstudio/atlas";
@@ -137,6 +138,15 @@ function partialCoverageLine(c: CountyRecord): string {
   return `Partial coverage: ${covers}not covered: ${p.notCovered.join(", ")} (checked ${p.checked}). The parcel layer returns no owners in the places not covered; the notes say whether their owners can be searched another way.`;
 }
 
+/**
+ * How old the endpoint's data is (atlas 0.9.44, `dataAsOf`), in the package's own sentences, so an agent can
+ * tell its user when an owner may have changed. Empty when the record carries no date information.
+ */
+function dataAgeLine(ep: CountyRecord["endpoints"][number]): string {
+  const age = dataAge(ep);
+  return age ? `Data age: ${age.note}` : "";
+}
+
 function formatCountySummary(c: CountyRecord): string {
   if (!countyHasEndpoint(c)) {
     return [
@@ -160,10 +170,12 @@ function formatCountySummary(c: CountyRecord): string {
           .join(", ");
         const scope = scopeLine(owner);
         const confidential = confidentialLine(owner);
+        const age = dataAgeLine(ep);
         return [
           `  URL: ${ep.url}`,
           `  Service: ${ep.serviceType}/layer ${ep.layerIndex}`,
           `  Status: ${ep.status} (verified ${ep.lastVerified})`,
+          ...(age ? [`  ${age}`] : []),
           ...(scope ? [`  ${scope}`] : []),
           ...(confidential ? [`  ${confidential}`] : []),
           `  Searchable fields: ${searchable || "none"}`,
@@ -456,6 +468,7 @@ server.registerTool(
       const samples = parcelEndpointSamples(ep, owner);
       const scope = scopeLine(owner);
       const confidential = confidentialLine(owner);
+      const age = dataAgeLine(ep);
 
       lines.push(`Endpoint ${i + 1}:`);
       lines.push(`  URL:         ${ep.url}`);
@@ -463,6 +476,7 @@ server.registerTool(
       lines.push(`  Layer index: ${ep.layerIndex}`);
       lines.push(`  Layer name:  ${ep.layerName}`);
       lines.push(`  Status:      ${ep.status} (verified ${ep.lastVerified})`);
+      if (age) lines.push(`  ${age}`);
       lines.push(`  CORS:        ${ep.corsEnabled === null ? "unknown" : ep.corsEnabled}`);
       lines.push(`  License:     ${ep.license}${ep.licenseUrl ? ` (${ep.licenseUrl})` : ""}`);
       if (scope) lines.push(`  ${scope}`);
@@ -585,6 +599,7 @@ server.registerTool(
       const where = ownerWhereClause(ownerField, owner.scopeWhere, owner_name, owner.confidential);
       const scope = scopeLine(owner);
       const confidential = confidentialLine(owner);
+      const age = dataAgeLine(ep);
 
       results.push(
         [
@@ -593,6 +608,7 @@ server.registerTool(
           ownerLine(owner),
           ...(scope ? [scope] : []),
           ...(confidential ? [confidential] : []),
+          ...(age ? [age] : []),
           `WHERE clause: ${where}`,
           ``,
           `Query URL:`,
